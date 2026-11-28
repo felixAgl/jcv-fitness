@@ -1,5 +1,6 @@
 "use client";
 
+import { formatSessionDate } from "../services/streak";
 import { getExerciseHistory } from "../services/workout-log";
 import type { LoggedSet } from "../types";
 
@@ -25,7 +26,7 @@ export function ExerciseHistory({ workoutLog, exerciseId }: ExerciseHistoryProps
               data-testid="history-session"
               className="bg-white/5 ring-1 ring-white/10 rounded-xl p-3"
             >
-              <div className="text-xs font-semibold text-accent-cyan mb-2">{session.date}</div>
+              <div className="text-xs font-semibold text-accent-cyan mb-2">{formatSessionDate(session.date)}</div>
               <table className="w-full text-xs text-center">
                 <thead>
                   <tr className="text-[10px] text-gray-500 uppercase tracking-widest">

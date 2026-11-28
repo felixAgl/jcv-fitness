@@ -24,3 +24,20 @@ describe("local date key", () => {
     expect(result.day).toBe("fri");
   });
 });
+
+import { formatSessionDate } from "../streak";
+
+describe("formatSessionDate", () => {
+  it("shows a short Spanish weekday, day and month", () => {
+    expect(formatSessionDate("2026-11-20", "2026-11-27")).toBe("vie 20 nov");
+    expect(formatSessionDate("2026-01-08", "2026-11-27")).toBe("jue 8 ene");
+  });
+
+  it("says Hoy for today's key", () => {
+    expect(formatSessionDate("2026-11-27", "2026-11-27")).toBe("Hoy");
+  });
+
+  it("returns the raw value when it is not a date key", () => {
+    expect(formatSessionDate("not-a-date", "2026-11-27")).toBe("not-a-date");
+  });
+});

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Dumbbell, WifiOff } from "lucide-react";
+import { Dumbbell, Moon, WifiOff } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { InstallPill } from "@/features/shared/pwa";
 import { exercises } from "@/features/wizard/data/exercises";
@@ -32,7 +32,7 @@ interface PlanViewerProps {
   isOffline?: boolean;
 }
 
-const DAYS_OF_WEEK = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"];
+const DAYS_OF_WEEK = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 // Default filler note emitted by generateWorkoutPlan when an exercise has no
 // specific tip; hidden at render to avoid repeating it on every card.
@@ -202,11 +202,12 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
     planData.selectedFoods.includes(food.id)
   );
 
-  const allTabs: { id: TabType; label: string; icon: string }[] = [
-    { id: "resumen", label: "Resumen", icon: "📋" },
-    { id: "rutina", label: "Rutina Semanal", icon: "💪" },
-    { id: "alimentacion", label: "Plan Alimenticio", icon: "🥗" },
-    { id: "calendario", label: "Calendario", icon: "📅" },
+  // `short` is what fits a four-column segmented control on a phone.
+  const allTabs: { id: TabType; label: string; short: string }[] = [
+    { id: "resumen", label: "Resumen", short: "Hoy" },
+    { id: "rutina", label: "Rutina Semanal", short: "Rutina" },
+    { id: "alimentacion", label: "Plan Alimenticio", short: "Comidas" },
+    { id: "calendario", label: "Calendario", short: "Progreso" },
   ];
 
   // Hide calendar tab in preview mode (requires Supabase for progress tracking)
@@ -224,6 +225,17 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
     () => ({ ...planData, progress: effectiveProgress }) as PlanDataWithProgress,
     [planData, effectiveProgress]
   );
+
+  // Series progress and the exercise to open, only while viewing today's day.
+  const isViewingToday = !isPreview && selectedWorkoutDay === todayWorkout.dayIndex;
+  const dayExercises = currentWorkout?.exercises ?? [];
+  const loggedSetsFor = (exerciseId: string, sets: number) =>
+    workoutLog.filter((s) => s.date === todayKey && s.exerciseId === exerciseId && s.setIndex < sets).length;
+  const totalSets = dayExercises.reduce((sum, e) => sum + e.sets, 0);
+  const loggedSets = dayExercises.reduce((sum, e) => sum + loggedSetsFor(e.exerciseId, e.sets), 0);
+  const currentExerciseIndex = isViewingToday
+    ? dayExercises.findIndex((e) => loggedSetsFor(e.exerciseId, e.sets) < e.sets)
+    : -1;
 
   const finishWorkout = async () => {
     if (!todayWorkout.day) return;
@@ -275,7 +287,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
             <div className="text-right">
               <div className="text-sm text-gray-500">Tiempo restante</div>
               <div className="font-display text-2xl tracking-wide text-accent-cyan">
-                {plan.daysRemaining} dias
+                {plan.daysRemaining} días
               </div>
             </div>
           )}
@@ -288,7 +300,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
             <div>
               <span className="text-white font-semibold text-sm">Modo offline</span>
               <p className="text-gray-400 text-xs">
-                Estas viendo tu plan guardado. El progreso se sincronizara cuando vuelva la conexion.
+                Estás viendo tu plan guardado. El progreso se sincronizará cuando vuelva la conexión.
               </p>
             </div>
           </div>
@@ -304,7 +316,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
               <svg className="w-6 h-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span className="text-yellow-200">Tu plan vence en {plan.daysRemaining} dias</span>
+              <span className="text-yellow-200">Tu plan vence en {plan.daysRemaining} días</span>
             </div>
             <Link
               href="/pricing"
@@ -321,20 +333,25 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
         )}
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+        <div
+          className="grid gap-1 mb-6 p-1 rounded-xl bg-gray-900 border border-gray-800"
+          style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+        >
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-all ${
+              aria-current={activeTab === tab.id ? "page" : undefined}
+              aria-label={tab.label}
+              className={`min-h-11 px-1 rounded-lg text-sm transition-colors ${
                 activeTab === tab.id
-                  ? "bg-accent-cyan text-black glow-cyan-soft"
-                  : "bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white"
+                  ? "bg-accent-cyan text-black font-bold"
+                  : "text-gray-300 font-semibold hover:bg-gray-800 hover:text-white"
               }`}
             >
-              <span className="mr-2">{tab.icon}</span>
-              {tab.label}
+              <span className="sm:hidden" aria-hidden="true">{tab.short}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
             </button>
           ))}
         </div>
@@ -357,7 +374,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
 
               {/* Plan Overview */}
               <div className="bg-gray-900/50 rounded-xl p-6 border border-gray-800">
-                <h2 className="text-lg font-bold text-accent-cyan mb-4">Configuracion del Programa</h2>
+                <h2 className="text-lg font-bold text-accent-cyan mb-4">Configuración del programa</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   <div className="bg-gray-800/50 rounded-lg p-4">
                     <div className="text-gray-300 text-xs mb-1">Nivel</div>
@@ -372,7 +389,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                     </div>
                   </div>
                   <div className="bg-gray-800/50 rounded-lg p-4">
-                    <div className="text-gray-300 text-xs mb-1">Duracion</div>
+                    <div className="text-gray-300 text-xs mb-1">Duración</div>
                     <div className="text-white font-medium">
                       {planData.duration ? TRANSLATIONS.durations[planData.duration] : "-"}
                     </div>
@@ -506,13 +523,13 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                   type="button"
                   onClick={toggleGymMode}
                   aria-pressed={gymMode}
-                  className={`min-h-14 inline-flex items-center gap-2 px-5 rounded-xl font-semibold text-sm transition-all ${
+                  className={`min-h-11 inline-flex items-center gap-2 px-4 rounded-xl font-semibold text-sm transition-all ${
                     gymMode
                       ? "bg-accent-cyan text-black glow-cyan-soft"
                       : "bg-gray-800 text-gray-300 border border-gray-700 hover:bg-gray-700 hover:text-white"
                   }`}
                 >
-                  <Dumbbell className="w-5 h-5" aria-hidden="true" />
+                  <Dumbbell className="w-4 h-4" aria-hidden="true" />
                   Modo Gimnasio
                 </button>
               </div>
@@ -536,7 +553,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                   >
                     <div className="text-xs opacity-70">{DAYS_OF_WEEK[index]}</div>
                     <div className={day.restDay ? "font-semibold" : `font-display tracking-wide ${gymMode ? "text-2xl" : "text-lg"}`}>
-                      {day.restDay ? "Descanso" : `Dia ${index + 1}`}
+                      {day.restDay ? "Descanso" : `Día ${index + 1}`}
                     </div>
                   </button>
                 ))}
@@ -544,27 +561,49 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
 
               {/* Current Day Workout */}
               {currentWorkout && (
-                <div className="bg-gray-900/50 rounded-xl border border-gray-800 overflow-hidden">
-                  <div className="bg-gray-800/50 px-6 py-4 border-b border-gray-700">
-                    <h3 className="text-xl font-bold text-white">{currentWorkout.name}</h3>
+                <div className="sm:bg-gray-900/50 sm:rounded-xl sm:border sm:border-gray-800">
+                  <div className="pb-4 sm:px-6 sm:pt-4 border-b border-gray-800">
+                    <h3 className="font-display text-3xl leading-none tracking-wide text-white">{currentWorkout.name}</h3>
                     {!currentWorkout.restDay && (
-                      <div className="flex gap-4 mt-2 text-sm text-gray-400">
-                        <span>Duracion: ~{currentWorkout.duration} min</span>
-                        <span>Ejercicios: {currentWorkout.exercises.length}</span>
+                      <p className="mt-2 text-sm text-gray-400">
+                        {currentWorkout.exercises.length} ejercicios · ~{currentWorkout.duration} min
+                      </p>
+                    )}
+                    {isViewingToday && totalSets > 0 && (
+                      <div className="mt-3">
+                        <div className="flex justify-between text-xs text-gray-400 mb-1.5">
+                          <span>Progreso de hoy</span>
+                          <span>
+                            {loggedSets} de {totalSets} series
+                          </span>
+                        </div>
+                        <div
+                          role="progressbar"
+                          aria-label="Progreso del entreno"
+                          aria-valuemin={0}
+                          aria-valuemax={totalSets}
+                          aria-valuenow={loggedSets}
+                          className="h-1.5 rounded-full bg-gray-800 overflow-hidden"
+                        >
+                          <div
+                            className="h-full rounded-full bg-accent-cyan transition-all"
+                            style={{ width: `${(loggedSets / totalSets) * 100}%` }}
+                          />
+                        </div>
                       </div>
                     )}
                   </div>
 
                   {currentWorkout.restDay ? (
                     <div className="p-8 text-center">
-                      <div className="text-6xl mb-4">😴</div>
-                      <h4 className="text-xl font-bold text-white mb-2">Dia de Descanso</h4>
+                      <Moon className="w-10 h-10 mx-auto mb-4 text-gray-500" aria-hidden="true" />
+                      <h4 className="text-xl font-bold text-white mb-2">Día de descanso</h4>
                       <p className="text-gray-400">
-                        El descanso es esencial para la recuperacion muscular. Aprovecha para hacer estiramientos suaves o caminatas.
+                        El descanso es esencial para la recuperación muscular. Aprovecha para hacer estiramientos suaves o caminatas.
                       </p>
                     </div>
                   ) : (
-                    <div className="p-6 space-y-4">
+                    <div className="pt-4 sm:p-6 space-y-4">
                       {/* Muscle groups (hidden in Modo Gimnasio: simplified chrome) */}
                       {!gymMode && currentWorkout.muscleGroups.length > 0 && (
                         <div className="flex flex-wrap gap-2 mb-4">
@@ -585,8 +624,10 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                               key={idx}
                               className={
                                 gymMode
-                                  ? "bg-black rounded-xl p-4 border-2 border-gray-600"
-                                  : "bg-gray-800/50 rounded-lg p-3 sm:p-4 border border-gray-700 hover:border-accent-cyan/40 transition-colors"
+                                  ? "bg-black rounded-2xl p-4 border-2 border-gray-600"
+                                  : `bg-gray-900/60 rounded-2xl p-4 border transition-colors ${
+                                      idx === currentExerciseIndex ? "border-accent-cyan/60" : "border-gray-800"
+                                    }`
                               }
                             >
                               <div className="flex items-start gap-3 sm:gap-4">
@@ -603,46 +644,10 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                   {!gymMode && exerciseDetails?.altName && (
                                     <p className="text-xs text-gray-500 mt-0.5">{exerciseDetails.altName}</p>
                                   )}
-                                  {gymMode ? (
-                                    /* One-thumb layout: giant Bebas numerals, 56px+ blocks */
-                                    <div className="grid grid-cols-3 gap-2 mt-3 text-center">
-                                      <div className="min-h-14 bg-white/5 ring-1 ring-white/15 rounded-xl py-2 px-1 flex flex-col justify-center">
-                                        <div className="font-display text-4xl sm:text-5xl leading-none text-accent-cyan">
-                                          {exercise.sets}
-                                        </div>
-                                        <div className="text-xs text-gray-300 uppercase tracking-widest mt-1">
-                                          Series
-                                        </div>
-                                      </div>
-                                      <div className="min-h-14 bg-white/5 ring-1 ring-white/15 rounded-xl py-2 px-1 flex flex-col justify-center">
-                                        <div className="font-display text-4xl sm:text-5xl leading-none text-white whitespace-nowrap">
-                                          {exercise.reps}
-                                        </div>
-                                        <div className="text-xs text-gray-300 uppercase tracking-widest mt-1">
-                                          Reps
-                                        </div>
-                                      </div>
-                                      <div className="min-h-14 bg-white/5 ring-1 ring-white/15 rounded-xl py-2 px-1 flex flex-col justify-center">
-                                        <div className="font-display text-4xl sm:text-5xl leading-none text-white whitespace-nowrap">
-                                          {exercise.rest}
-                                        </div>
-                                        <div className="text-xs text-gray-300 uppercase tracking-widest mt-1">
-                                          Descanso
-                                        </div>
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div className="flex flex-wrap gap-2 mt-2">
-                                      <span className="px-2 py-1 bg-white/5 text-foreground/70 ring-1 ring-white/10 rounded text-xs">
-                                        <span className="font-bold text-white">{exercise.sets}×</span> series
-                                      </span>
-                                      <span className="px-2 py-1 bg-white/5 text-foreground/70 ring-1 ring-white/10 rounded text-xs">
-                                        <span className="font-bold text-white">{exercise.reps}</span> reps
-                                      </span>
-                                      <span className="px-2 py-1 bg-white/5 text-foreground/70 ring-1 ring-white/10 rounded text-xs">
-                                        <span className="font-bold text-white">{exercise.rest}</span> descanso
-                                      </span>
-                                    </div>
+                                  {!gymMode && (
+                                    <p className="mt-1 text-sm text-gray-300">
+                                      {exercise.sets} series · {exercise.reps} reps · {exercise.rest} descanso
+                                    </p>
                                   )}
                                   {!gymMode && exercise.notes && exercise.notes !== GENERIC_EXERCISE_NOTE && (
                                     <p className="text-sm text-gray-400 mt-2 italic">
@@ -651,6 +656,35 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                   )}
                                 </div>
                               </div>
+                              {/* Gym numerals at full card width: next to the thumbnail they overlap on phones */}
+                              {gymMode && (
+                              <div className="grid grid-cols-3 gap-2 mt-3 text-center">
+                                <div className="min-h-14 bg-white/5 ring-1 ring-white/15 rounded-xl py-2 px-1 flex flex-col justify-center">
+                                  <div className="font-display text-4xl leading-none text-accent-cyan">
+                                    {exercise.sets}
+                                  </div>
+                                  <div className="text-xs text-gray-300 uppercase tracking-widest mt-1">
+                                    Series
+                                  </div>
+                                </div>
+                                <div className="min-h-14 bg-white/5 ring-1 ring-white/15 rounded-xl py-2 px-1 flex flex-col justify-center">
+                                  <div className="font-display text-4xl leading-none text-white whitespace-nowrap">
+                                    {exercise.reps}
+                                  </div>
+                                  <div className="text-xs text-gray-300 uppercase tracking-widest mt-1">
+                                    Reps
+                                  </div>
+                                </div>
+                                <div className="min-h-14 bg-white/5 ring-1 ring-white/15 rounded-xl py-2 px-1 flex flex-col justify-center">
+                                  <div className="font-display text-4xl leading-none text-white whitespace-nowrap">
+                                    {exercise.rest}
+                                  </div>
+                                  <div className="text-xs text-gray-300 uppercase tracking-widest mt-1">
+                                    Descanso
+                                  </div>
+                                </div>
+                              </div>
+                              )}
                               {/* Workout logging, full card width so set inputs stay usable on phones */}
                               {!isPreview && (
                                 <ExerciseLogSection
@@ -659,6 +693,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                   log={workoutLog}
                                   onLogSet={logSet}
                                   gymMode={gymMode}
+                                  defaultOpen={idx === currentExerciseIndex}
                                 />
                               )}
                             </div>
@@ -668,7 +703,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
 
                       {currentWorkout.exercises.length === 0 && (
                         <div className="text-center py-8 text-gray-500">
-                          No hay ejercicios asignados para este dia.
+                          No hay ejercicios asignados para este día.
                         </div>
                       )}
 
@@ -711,7 +746,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                     }`}
                   >
                     <div className="text-xs opacity-70">{DAYS_OF_WEEK[index]}</div>
-                    <div className="font-semibold">Dia {index + 1}</div>
+                    <div className="font-semibold">Día {index + 1}</div>
                   </button>
                 ))}
               </div>

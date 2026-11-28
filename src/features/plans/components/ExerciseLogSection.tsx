@@ -1,6 +1,6 @@
 "use client";
 
-import { localDateKey } from "../services/streak";
+import { formatSessionDate, localDateKey } from "../services/streak";
 import { useMemo, useRef, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { track } from "@/features/shared/analytics/track";
@@ -23,6 +23,8 @@ interface ExerciseLogSectionProps {
   /** Optimistic log + PR detection, provided by useWorkoutLog. */
   onLogSet: (set: LoggedSet) => PRResult;
   gymMode: boolean;
+  /** Start with the set table open (the exercise the user is on). */
+  defaultOpen?: boolean;
 }
 
 /** How long the inline PR celebration stays visible. */
@@ -57,8 +59,9 @@ export function ExerciseLogSection({
   log,
   onLogSet,
   gymMode,
+  defaultOpen = false,
 }: ExerciseLogSectionProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [pr, setPr] = useState<PRResult | null>(null);
   const prTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Draft input values keyed by setIndex, kept as strings for free typing.
@@ -314,7 +317,7 @@ export function ExerciseLogSection({
 
           {lastSession && (
             <p className="text-xs text-gray-500">
-              Ultima vez ({lastSession.date}):{" "}
+              Última vez ({formatSessionDate(lastSession.date)}):{" "}
               {lastSession.sets
                 .map(
                   (entry) =>

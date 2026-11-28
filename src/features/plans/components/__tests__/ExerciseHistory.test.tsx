@@ -15,7 +15,7 @@ describe("ExerciseHistory", () => {
     render(<ExerciseHistory workoutLog={log} exerciseId="e1" />);
     const blocks = screen.getAllByTestId("history-session");
     expect(blocks).toHaveLength(2);
-    expect(blocks[0]).toHaveTextContent("2026-01-08");
+    expect(blocks[0]).toHaveTextContent("jue 8 ene");
     expect(blocks[0]).toHaveTextContent("Volumen");
     expect(blocks[0]).toHaveTextContent(String(60 * 8 + 55 * 6 + 50 * 4));
     expect(blocks[0]).toHaveTextContent("Estimación de 1RM");

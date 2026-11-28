@@ -163,7 +163,7 @@ describe("PlanViewer", () => {
     it("should show days remaining", () => {
       render(<PlanViewer plan={createMockPlan({ daysRemaining: 30 })} />);
 
-      expect(screen.getByText("30 dias")).toBeInTheDocument();
+      expect(screen.getByText("30 días")).toBeInTheDocument();
     });
 
     it("should navigate back when back button clicked", async () => {
@@ -179,7 +179,7 @@ describe("PlanViewer", () => {
     it("should show warning when plan expires in 7 days or less", () => {
       render(<PlanViewer plan={createMockPlan({ daysRemaining: 5, isExpired: false })} />);
 
-      expect(screen.getByText(/Tu plan vence en 5 dias/)).toBeInTheDocument();
+      expect(screen.getByText(/Tu plan vence en 5 días/)).toBeInTheDocument();
       expect(screen.getByText("Renovar")).toBeInTheDocument();
     });
 
@@ -230,10 +230,11 @@ describe("PlanViewer", () => {
     it("should show plan configuration", () => {
       render(<PlanViewer plan={createMockPlan()} />);
 
-      expect(screen.getByText("Configuracion del Programa")).toBeInTheDocument();
+      expect(screen.getByText("Configuración del programa")).toBeInTheDocument();
       expect(screen.getByText("Intermedio")).toBeInTheDocument();
       expect(screen.getByText("Ganar Músculo")).toBeInTheDocument();
-      expect(screen.getByText("60 min")).toBeInTheDocument();
+      // the today card may also show a duration, depending on the weekday
+      expect(screen.getAllByText("60 min").length).toBeGreaterThan(0);
     });
 
     it("should show body data", () => {
@@ -283,9 +284,7 @@ describe("PlanViewer", () => {
       await user.click(screen.getByText("Rutina Semanal"));
 
       expect(screen.getByText("Press de Banca")).toBeInTheDocument();
-      expect(screen.getByText("4×")).toBeInTheDocument();
-      expect(screen.getAllByText("series").length).toBeGreaterThan(0);
-      expect(screen.getByText("8-10")).toBeInTheDocument();
+      expect(screen.getByText("4 series · 8-10 reps · 90s descanso")).toBeInTheDocument();
     });
 
     it("should show real tips but hide the generic default note", async () => {
@@ -306,7 +305,7 @@ describe("PlanViewer", () => {
       const dayButtons = screen.getAllByText("Descanso");
       await user.click(dayButtons[0].closest("button")!);
 
-      expect(screen.getByText("Dia de Descanso")).toBeInTheDocument();
+      expect(screen.getByText("Día de descanso")).toBeInTheDocument();
     });
 
     it("should show muscle groups", async () => {
@@ -501,10 +500,21 @@ describe("PlanViewer", () => {
       expect(screen.getAllByText("Completado").length).toBeGreaterThan(0);
     });
 
+    it("shows series progress and opens the first unfinished exercise's table", async () => {
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+
+      const bar = screen.getByRole("progressbar", { name: "Progreso del entreno" });
+      expect(bar).toHaveAttribute("aria-valuenow", "1");
+      expect(Number(bar.getAttribute("aria-valuemax"))).toBeGreaterThan(1);
+      // bench_press has a set logged but sets remaining, so its table is open
+      expect(screen.getAllByLabelText("Peso serie 1")).toHaveLength(1);
+    });
+
     it("does not show the finish bar for a day that is not today", async () => {
       render(<PlanViewer plan={planFor()} />);
       await user.click(screen.getByText("Rutina Semanal"));
-      await user.click(screen.getByText("Dia 3"));
+      await user.click(screen.getByText("Día 3"));
 
       expect(screen.queryByText(/Has completado/)).not.toBeInTheDocument();
     });

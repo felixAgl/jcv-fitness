@@ -54,6 +54,17 @@ export function localDateKey(date: Date = new Date()): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+const SHORT_WEEKDAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const SHORT_MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** "vie 20 nov" for a YYYY-MM-DD key, "Hoy" for today's; unparseable input is returned as is. */
+export function formatSessionDate(dateKey: string, today: string = localDateKey()): string {
+  if (dateKey === today) return "Hoy";
+  const d = new Date(dateKey + "T12:00:00");
+  if (Number.isNaN(d.getTime())) return dateKey;
+  return `${SHORT_WEEKDAYS[d.getDay()]} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+}
+
 function previousDay(date: string): string {
   const d = new Date(date + "T12:00:00");
   d.setDate(d.getDate() - 1);

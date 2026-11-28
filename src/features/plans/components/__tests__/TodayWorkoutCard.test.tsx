@@ -48,6 +48,17 @@ describe("TodayWorkoutCard", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it("shows exercise count, total sets, duration and the start CTA", () => {
+    render(<TodayWorkoutCard day={trainingDay} completed={false} onOpen={vi.fn()} />);
+    const stats = screen.getByTestId("today-stats");
+    expect(stats).toHaveTextContent(`${trainingDay.exercises.length}ejercicios`);
+    expect(stats).toHaveTextContent(
+      `${trainingDay.exercises.reduce((sum, e) => sum + e.sets, 0)}series`
+    );
+    expect(stats).toHaveTextContent(`${trainingDay.duration} min`);
+    expect(screen.getByText("Empezar entreno")).toBeInTheDocument();
+  });
+
   it("renders a quiet rest-day variant", () => {
     const onOpen = vi.fn();
     render(<TodayWorkoutCard day={restDay} completed={false} onOpen={onOpen} />);

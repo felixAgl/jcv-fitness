@@ -125,7 +125,7 @@ describe("ExerciseLogSection set table", () => {
     renderSection({ log: [prev({ reps: 10, weightKg: 40 })] });
     expect((screen.getByLabelText("Peso serie 1") as HTMLInputElement).placeholder).toBe("40kg");
     expect((screen.getByLabelText("Reps serie 1") as HTMLInputElement).placeholder).toBe("10");
-    expect(screen.getByText(/Ultima vez/).textContent).toContain("10 x 40kg");
+    expect(screen.getByText(/Última vez/).textContent).toContain("10 x 40kg");
   });
 
   it("celebrates a PR", () => {
@@ -134,6 +134,18 @@ describe("ExerciseLogSection set table", () => {
     fireEvent.change(screen.getByLabelText("Reps serie 1"), { target: { value: "5" } });
     fireEvent.click(screen.getByLabelText("Guardar serie 1"));
     expect(screen.getByTestId("pr-celebration").textContent).toContain("PR!");
+  });
+
+  it("starts with the set table open when defaultOpen is set", () => {
+    render(
+      <ExerciseLogSection exerciseId="bench-press" setsCount={3} log={[]} onLogSet={vi.fn()} gymMode={false} defaultOpen />
+    );
+    expect(screen.getByLabelText("Peso serie 1")).toBeInTheDocument();
+  });
+
+  it("keeps the set table closed by default", () => {
+    render(<ExerciseLogSection exerciseId="bench-press" setsCount={3} log={[]} onLogSet={vi.fn()} gymMode={false} />);
+    expect(screen.queryByLabelText("Peso serie 1")).not.toBeInTheDocument();
   });
 
   it("uses big-tap sizing in gym mode", () => {
