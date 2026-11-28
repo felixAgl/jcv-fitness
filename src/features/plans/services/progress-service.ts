@@ -16,6 +16,28 @@ function getDurationWeeks(duration: string | null): number {
   return durationMap[duration || "1_mes"] || 4;
 }
 
+/**
+ * Resolve today's workout day from the weekly template plus today's progress
+ * entry. Uses the same Monday-first weekday mapping as the rutina tab and
+ * TrackingCalendar (index 0 = Monday, 6 = Sunday). Pure and read-only.
+ */
+export function getTodayWorkout<T>(
+  workoutPlan: T[],
+  progress: PlanProgress | undefined,
+  today: string = new Date().toISOString().split("T")[0]
+): { dayIndex: number; day: T | null; dayProgress: DayProgress | null } {
+  const jsDay = new Date(today + "T12:00:00").getDay();
+  const dayIndex = jsDay === 0 ? 6 : jsDay - 1;
+  let dayProgress: DayProgress | null = null;
+  for (const week of progress?.weeks ?? []) {
+    if (week.days[today]) {
+      dayProgress = week.days[today];
+      break;
+    }
+  }
+  return { dayIndex, day: workoutPlan[dayIndex] ?? null, dayProgress };
+}
+
 // Initialize progress structure for a plan
 export function initializePlanProgress(
   planStartDate: Date,

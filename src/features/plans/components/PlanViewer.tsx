@@ -15,6 +15,8 @@ import { TrackingCalendar } from "./TrackingCalendar";
 import { ExerciseMediaThumb } from "./ExerciseMediaThumb";
 import { ExerciseLogSection } from "./ExerciseLogSection";
 import { Phase2Card } from "./Phase2Card";
+import { TodayWorkoutCard } from "./TodayWorkoutCard";
+import { getTodayWorkout } from "../services/progress-service";
 import { useWorkoutLog } from "../hooks/useWorkoutLog";
 import type { UserPlan, PlanDataWithProgress } from "../types";
 
@@ -205,6 +207,9 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
 
   // Current workout day details
   const currentWorkout = workoutPlan[selectedWorkoutDay];
+
+  // Today's day per the weekday mapping the rutina and calendar already use.
+  const todayWorkout = getTodayWorkout(workoutPlan, planData.progress);
   const currentMealDay = mealPlan[selectedMealDay];
 
   return (
@@ -304,6 +309,17 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
           {/* RESUMEN TAB */}
           {activeTab === "resumen" && (
             <>
+              {/* Entreno de hoy */}
+              <TodayWorkoutCard
+                day={todayWorkout.day}
+                weekdayLabel={DAYS_OF_WEEK[todayWorkout.dayIndex]}
+                completed={todayWorkout.dayProgress?.workoutCompleted ?? false}
+                onOpen={() => {
+                  setSelectedWorkoutDay(todayWorkout.dayIndex);
+                  setActiveTab("rutina");
+                }}
+              />
+
               {/* Plan Overview */}
               <div className="bg-gray-900/50 rounded-xl p-6 border border-gray-800">
                 <h2 className="text-lg font-bold text-accent-cyan mb-4">Configuracion del Programa</h2>
