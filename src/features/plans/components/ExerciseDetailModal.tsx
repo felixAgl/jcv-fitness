@@ -15,6 +15,7 @@ import {
 import { useLanguage } from "@/features/shared/hooks/useLanguage";
 import { MuscleAtlas, hasAtlasRegion, pickAtlasView } from "@/shared/components/MuscleAtlas";
 import { buildSparklinePoints, getSessionMaxes } from "../services/workout-log";
+import { ExerciseHistory } from "./ExerciseHistory";
 import type { LoggedSet } from "../types";
 
 interface ExerciseDetailModalProps {
@@ -390,6 +391,10 @@ export function ExerciseDetailModal({
                 </svg>
               </div>
             </section>
+          )}
+
+          {sessionMaxes.length > 0 && workoutLog && (
+            <ExerciseHistory workoutLog={workoutLog} exerciseId={exerciseId} />
           )}
 
           {libraryState === "loading" && (

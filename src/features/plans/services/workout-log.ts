@@ -202,6 +202,34 @@ export function getSessionMaxes(
     .slice(-limit);
 }
 
+export interface HistorySession {
+  date: string;
+  sets: LoggedSet[];
+  /** Sum of weightKg x reps over the session's sets. */
+  volume: number;
+  /** Best Epley estimate over the session's sets, rounded. */
+  estimated1RM: number;
+}
+
+/**
+ * Per-exercise history: one entry per date, newest first, sets ordered by
+ * setIndex. Old logs without rir/setType pass through unchanged.
+ */
+export function getExerciseHistory(log: LoggedSet[], exerciseId: string): HistorySession[] {
+  const byDate = new Map<string, LoggedSet[]>();
+  for (const entry of getLogsForExercise(log, exerciseId)) {
+    byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry]);
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, sets]) => ({
+      date,
+      sets,
+      volume: Math.round(sets.reduce((sum, s) => sum + s.weightKg * s.reps, 0) * 10) / 10,
+      estimated1RM: Math.round(Math.max(...sets.map((s) => epley1RM(s.weightKg, s.reps)))),
+    }));
+}
+
 /**
  * Points string for an SVG <polyline> sparkline (pure — no chart lib). Values
  * are mapped left-to-right; a flat series draws a centered horizontal line.

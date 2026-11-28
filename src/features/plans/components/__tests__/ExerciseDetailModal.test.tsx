@@ -164,4 +164,19 @@ describe("ExerciseDetailModal", () => {
     expect(screen.queryByText("Músculos trabajados")).not.toBeInTheDocument();
     expect(screen.queryByText("Instrucciones")).not.toBeInTheDocument();
   });
+
+  it("shows the Historial when the log has sets for the exercise", async () => {
+    render(
+      <ExerciseDetailModal
+        exerciseId="press_banca"
+        name="Press de banca"
+        workoutLog={[
+          { date: "2026-01-08", exerciseId: "press_banca", setIndex: 0, reps: 8, weightKg: 60 },
+        ]}
+        onClose={vi.fn()}
+      />
+    );
+    expect(await screen.findByTestId("exercise-history")).toBeInTheDocument();
+    expect(screen.getByText("Historial")).toBeInTheDocument();
+  });
 });
