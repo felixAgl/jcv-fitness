@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { LoggedSet, PlanDataWithProgress } from "../types";
+import type { LoggedSet, PlanDataWithProgress, SetType } from "../types";
 
 /**
  * Workout logging with PR detection (idea #10).
@@ -77,6 +77,64 @@ export function getLastSessionFor(
  */
 export function epley1RM(weightKg: number, reps: number): number {
   return weightKg * (1 + reps / 30);
+}
+
+/** Cycle a set type on the row toggle: normal -> drop -> fail -> normal. */
+export function nextSetType(current?: SetType): SetType {
+  if (current === "drop") return "fail";
+  if (current === "fail") return "normal";
+  return "drop";
+}
+
+/** RIR input -> integer 0-5, or undefined when empty/invalid. */
+export function parseRir(raw: string): number | undefined {
+  if (!/^\d$/.test(raw.trim())) return undefined;
+  const value = Number.parseInt(raw, 10);
+  return value >= 0 && value <= 5 ? value : undefined;
+}
+
+export interface SetDraft {
+  reps: string;
+  weight: string;
+  rir: string;
+  setType?: SetType;
+}
+
+export type ResolvedSetValues = Pick<LoggedSet, "reps" | "weightKg" | "rir" | "setType">;
+
+/**
+ * Resolve the values to log for one row: draft input wins, then the set already
+ * logged today, then (only when `previous` is given) the previous session.
+ * setType comes from the draft or the saved set, never from a previous session.
+ * Returns null when reps/weight are missing or invalid. "normal" is omitted.
+ */
+export function resolveSetValues(
+  draft: SetDraft,
+  saved: LoggedSet | undefined,
+  previous?: LoggedSet
+): ResolvedSetValues | null {
+  const reps =
+    draft.reps !== "" ? Number.parseInt(draft.reps, 10) : (saved?.reps ?? previous?.reps);
+  const weightKg =
+    draft.weight !== ""
+      ? Number.parseFloat(draft.weight.replace(",", "."))
+      : (saved?.weightKg ?? previous?.weightKg);
+
+  if (
+    reps === undefined || weightKg === undefined ||
+    !Number.isFinite(reps) || !Number.isFinite(weightKg) ||
+    reps <= 0 || weightKg < 0
+  ) {
+    return null;
+  }
+
+  const rir = draft.rir !== "" ? parseRir(draft.rir) : (saved?.rir ?? previous?.rir);
+  const setType = draft.setType ?? saved?.setType;
+
+  const out: ResolvedSetValues = { reps, weightKg };
+  if (rir !== undefined) out.rir = rir;
+  if (setType && setType !== "normal") out.setType = setType;
+  return out;
 }
 
 export interface PRResult {

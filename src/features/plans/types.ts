@@ -49,6 +49,8 @@ export interface PlanProgress {
  * identified by date + exerciseId + setIndex (re-logging the same set on the
  * same day replaces the entry instead of duplicating it).
  */
+export type SetType = "normal" | "drop" | "fail";
+
 export interface LoggedSet {
   /** YYYY-MM-DD */
   date: string;
@@ -57,6 +59,10 @@ export interface LoggedSet {
   setIndex: number;
   reps: number;
   weightKg: number;
+  /** Reps in reserve (0-5). Absent on logs created before the set table. */
+  rir?: number;
+  /** Drop (D) or fail (F) set. Absent means a normal set. */
+  setType?: SetType;
 }
 
 export interface PlanDataWithProgress extends WizardState {
