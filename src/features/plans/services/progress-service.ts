@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { DayProgress, PlanProgress, WeekProgress, PlanDataWithProgress } from "../types";
+import type { DayProgress, LoggedSet, PlanProgress, WeekProgress, PlanDataWithProgress } from "../types";
 
 // Calculate weeks based on plan duration
 function getDurationWeeks(duration: string | null): number {
@@ -36,6 +36,23 @@ export function getTodayWorkout<T>(
     }
   }
   return { dayIndex, day: workoutPlan[dayIndex] ?? null, dayProgress };
+}
+
+/**
+ * Ids of the day's exercises that have at least one set logged on `date`.
+ * Drives the "X de Y ejercicios" progress line and `exercisesCompleted`.
+ * Keeps the order of `dayExercises`; ignores other dates and other exercises.
+ */
+export function getLoggedExerciseIds(
+  dayExercises: { exerciseId: string }[],
+  log: LoggedSet[] | undefined,
+  date: string
+): string[] {
+  const loggedToday = new Set<string>();
+  for (const entry of log ?? []) {
+    if (entry.date === date) loggedToday.add(entry.exerciseId);
+  }
+  return dayExercises.map((e) => e.exerciseId).filter((id) => loggedToday.has(id));
 }
 
 // Initialize progress structure for a plan

@@ -16,9 +16,10 @@ import { ExerciseMediaThumb } from "./ExerciseMediaThumb";
 import { ExerciseLogSection } from "./ExerciseLogSection";
 import { Phase2Card } from "./Phase2Card";
 import { TodayWorkoutCard } from "./TodayWorkoutCard";
-import { getTodayWorkout } from "../services/progress-service";
+import { WorkoutFinishBar } from "./WorkoutFinishBar";
+import { getTodayWorkout, getLoggedExerciseIds, progressService } from "../services/progress-service";
 import { useWorkoutLog } from "../hooks/useWorkoutLog";
-import type { UserPlan, PlanDataWithProgress } from "../types";
+import type { UserPlan, PlanDataWithProgress, PlanProgress } from "../types";
 
 type TabType = "resumen" | "rutina" | "alimentacion" | "calendario";
 
@@ -52,6 +53,11 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
   const [selectedMealDay, setSelectedMealDay] = useState(0);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [gymMode, setGymMode] = useState(false);
+  // Progress returned by the finish flow; overrides planData.progress so the
+  // resumen card and a freshly mounted TrackingCalendar see the new state.
+  const [finishedProgress, setFinishedProgress] = useState<PlanProgress | null>(null);
+  const [isFinishing, setIsFinishing] = useState(false);
+  const [finishError, setFinishError] = useState(false);
 
   // Restore Modo Gimnasio preference (client only, static export safe).
   useEffect(() => {
@@ -209,7 +215,32 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
   const currentWorkout = workoutPlan[selectedWorkoutDay];
 
   // Today's day per the weekday mapping the rutina and calendar already use.
-  const todayWorkout = getTodayWorkout(workoutPlan, planData.progress);
+  // Same date convention as the existing tracking code (UTC ISO date).
+  const todayKey = new Date().toISOString().split("T")[0];
+  const effectiveProgress = finishedProgress ?? planData.progress;
+  const todayWorkout = getTodayWorkout(workoutPlan, effectiveProgress, todayKey);
+  const calendarPlanData = useMemo(
+    () => ({ ...planData, progress: effectiveProgress }) as PlanDataWithProgress,
+    [planData, effectiveProgress]
+  );
+
+  const finishWorkout = async () => {
+    if (!todayWorkout.day) return;
+    setIsFinishing(true);
+    setFinishError(false);
+    try {
+      const updated = await progressService.updateDayProgress(plan.id, todayKey, {
+        workoutCompleted: true,
+        exercisesCompleted: getLoggedExerciseIds(todayWorkout.day.exercises, workoutLog, todayKey),
+      });
+      if (updated) setFinishedProgress(updated);
+      else setFinishError(true);
+    } catch {
+      setFinishError(true);
+    } finally {
+      setIsFinishing(false);
+    }
+  };
   const currentMealDay = mealPlan[selectedMealDay];
 
   return (
@@ -636,6 +667,22 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                           No hay ejercicios asignados para este dia.
                         </div>
                       )}
+
+                      {!isPreview &&
+                        selectedWorkoutDay === todayWorkout.dayIndex &&
+                        currentWorkout.exercises.length > 0 && (
+                          <WorkoutFinishBar
+                            completedCount={
+                              getLoggedExerciseIds(currentWorkout.exercises, workoutLog, todayKey).length
+                            }
+                            totalCount={currentWorkout.exercises.length}
+                            completed={todayWorkout.dayProgress?.workoutCompleted ?? false}
+                            onFinish={finishWorkout}
+                            saving={isFinishing}
+                            error={finishError}
+                            gymMode={gymMode}
+                          />
+                        )}
                     </div>
                   )}
                 </div>
@@ -749,7 +796,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
           {activeTab === "calendario" && (
             <TrackingCalendar
               planId={plan.id}
-              planData={planData as PlanDataWithProgress}
+              planData={calendarPlanData}
               workoutPlan={workoutPlan}
               planStartDate={plan.createdAt}
               daysRemaining={plan.daysRemaining}

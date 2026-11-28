@@ -15,11 +15,11 @@ Test runner: vitest (`npx vitest run <path>` focused, `npm test` full). `npm run
 
 ## Tasks
 
-- T1 | S2 | route: delegated writer (wave 1, parallel) | status: pending | commit: -
-- T2 | S1 | route: delegated writer (wave 1, parallel) | status: pending | commit: -
-- T3 | S3 | route: delegated writer (wave 2, after T1 types) | status: pending | commit: -
-- T4 | S4 | route: delegated writer (wave 2, parallel with T3) | status: pending | commit: -
-- T5 | all | route: inline parent | seam check: `npm run build` + `npm test` full suite | status: pending | commit: -
+- T1 | S2 | route: delegated writer (wave 1, parallel) | status: done | commit: 55b67bc
+- T2 | S1 | route: delegated writer (wave 1, parallel) | status: done | commit: 6a00448
+- T3 | S3 | route: delegated writer (wave 2, after T1 types) | status: done | commit: 6adea84
+- T4 | S4 | route: delegated writer (wave 2, parallel with T3) | status: done | commit: this commit (feat(plans): session finish flow)
+- T5 | all | route: inline parent | seam check: `npm run build` + `npm test` full suite | status: done (build OK, 46 files / 530 tests passed) | commit: -
 
 ## Log
 
@@ -27,3 +27,5 @@ Test runner: vitest (`npx vitest run <path>` focused, `npm test` full). `npm run
 - L2 (2026-11-27): Video analyzed frame by frame (17s IG story, miguel.mazo / "Hipertrofia Inteligente" app): home greeting + ENTRENO DE HOY card, exercise detail with sets table SERIE|KG|REPS|RIR + per-set check + Marcar Todo, kg keypad with kg/lb, reps wheel picker, per-exercise Historial (1RM estimate, volume, D/F markers), finish screen "Has completado 5 de 7 ejercicios" + swipe to finish. Audio: music only.
 - L3 (2026-11-27): Existing base confirmed: `src/features/plans` ExerciseLogSection (reps+kg logging, PR detection, gym mode), `services/workout-log.ts` (persists to `user_plans.plan_data.workoutLog`, offline queue, idempotent upsertSet), TrackingCalendar, progress types (`DayProgress.workoutCompleted`, `exercisesCompleted`). `Exercise` has `sets: number`, `reps` as text range. Plan renders in `src/app/plan/view/page.tsx` → PlanViewer tabs resumen|rutina|alimentacion|calendario.
 - L4 (2026-11-27): Risk notes from devil's-advocate pass: Gymvisual license pending blocks execution videos (kept out of scope); 1RM/history only as good as logged data; working tree has an unrelated uncommitted change in `src/features/payment/components/PricingSection.tsx` that must be preserved and never committed with this feature.
+- L5 (2026-11-27): Wave 1 + 2 delivered. Evidence: `npm run build` OK, `npm run test:run` 530 passed / 2 skipped. Note: `npm test` is vitest watch mode (hangs in non-interactive runs) — use `npm run test:run`.
+- L6 (2026-11-27): Known limits, not fixed: (a) "today" is the UTC date everywhere in tracking code, so evenings in the Americas can resolve to tomorrow; (b) `updateDayProgress` returns unchanged progress without saving when the date is in no progress week — the finish button then stays visible; (c) `updateDayProgress` read-modify-writes `plan_data`, so a debounced workout-log save landing inside that window could be overwritten (pre-existing, same as calendar toggles); (d) TrackingCalendar seeds progress on mount only. T4 writer did not observe RED before implementing. Not verified in a browser.
