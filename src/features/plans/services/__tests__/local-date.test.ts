@@ -1,0 +1,26 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { localDateKey } from "../streak";
+import { getTodayWorkout } from "../progress-service";
+
+// 22:30 on Friday in UTC-5 is already Saturday in UTC. "Today" must follow
+// the user's wall clock, not UTC. Run with TZ=America/Bogota to exercise the skew.
+describe("local date key", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("formats the local calendar date, zero padded", () => {
+    expect(localDateKey(new Date(2026, 10, 27, 22, 30))).toBe("2026-11-27");
+    expect(localDateKey(new Date(2026, 0, 5, 0, 0))).toBe("2026-01-05");
+    expect(localDateKey(new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
+  });
+
+  it("getTodayWorkout resolves the local weekday late in the evening", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 27, 22, 30)); // local Friday night
+    const week = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const result = getTodayWorkout(week, undefined);
+    expect(result.dayIndex).toBe(4);
+    expect(result.day).toBe("fri");
+  });
+});

@@ -18,6 +18,7 @@ import { Phase2Card } from "./Phase2Card";
 import { TodayWorkoutCard } from "./TodayWorkoutCard";
 import { WorkoutFinishBar } from "./WorkoutFinishBar";
 import { getTodayWorkout, getLoggedExerciseIds, progressService } from "../services/progress-service";
+import { localDateKey } from "../services/streak";
 import { useWorkoutLog } from "../hooks/useWorkoutLog";
 import type { UserPlan, PlanDataWithProgress, PlanProgress } from "../types";
 
@@ -216,7 +217,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
 
   // Today's day per the weekday mapping the rutina and calendar already use.
   // Same date convention as the existing tracking code (UTC ISO date).
-  const todayKey = new Date().toISOString().split("T")[0];
+  const todayKey = localDateKey();
   const effectiveProgress = finishedProgress ?? planData.progress;
   const todayWorkout = getTodayWorkout(workoutPlan, effectiveProgress, todayKey);
   const calendarPlanData = useMemo(
@@ -233,7 +234,10 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
         workoutCompleted: true,
         exercisesCompleted: getLoggedExerciseIds(todayWorkout.day.exercises, workoutLog, todayKey),
       });
-      if (updated) setFinishedProgress(updated);
+      // The service returns unchanged progress when today is outside the plan's
+      // weeks, so only trust it when today really flipped to completed.
+      const saved = updated?.weeks.some((week) => week.days[todayKey]?.workoutCompleted);
+      if (updated && saved) setFinishedProgress(updated);
       else setFinishError(true);
     } catch {
       setFinishError(true);
@@ -645,18 +649,18 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                       Tip: {exercise.notes}
                                     </p>
                                   )}
-                                  {/* Workout logging (works in normal and gym mode) */}
-                                  {!isPreview && (
-                                    <ExerciseLogSection
-                                      exerciseId={exercise.exerciseId}
-                                      setsCount={exercise.sets}
-                                      log={workoutLog}
-                                      onLogSet={logSet}
-                                      gymMode={gymMode}
-                                    />
-                                  )}
                                 </div>
                               </div>
+                              {/* Workout logging, full card width so set inputs stay usable on phones */}
+                              {!isPreview && (
+                                <ExerciseLogSection
+                                  exerciseId={exercise.exerciseId}
+                                  setsCount={exercise.sets}
+                                  log={workoutLog}
+                                  onLogSet={logSet}
+                                  gymMode={gymMode}
+                                />
+                              )}
                             </div>
                           );
                         })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { localDateKey } from "../services/streak";
 import { useMemo, useRef, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { track } from "@/features/shared/analytics/track";
@@ -64,7 +65,7 @@ export function ExerciseLogSection({
   const [drafts, setDrafts] = useState<Record<number, SetDraft>>({});
   const [savedFlash, setSavedFlash] = useState<number | null>(null);
 
-  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const today = useMemo(() => localDateKey(), []);
 
   const todaySets = useMemo(() => {
     const byIndex = new Map<number, LoggedSet>();
@@ -120,12 +121,12 @@ export function ExerciseLogSection({
     }
   };
 
-  /** Log one row; `usePrevious` lets "Marcar todo" fall back to last session. */
-  const logRow = (setIndex: number, usePrevious: boolean): PRResult | null => {
+  /** Log one row; `fallback` lets "Marcar todo" reuse another set's values. */
+  const logRow = (setIndex: number, fallback?: LoggedSet): PRResult | null => {
     const values = resolveSetValues(
       { ...draftFor(setIndex), setType: effectiveType(setIndex) },
       todaySets.get(setIndex),
-      usePrevious ? lastSetFor(setIndex) : undefined
+      fallback
     );
     if (!values) return null;
     return onLogSet({ date: today, exerciseId, setIndex, ...values });
@@ -137,7 +138,7 @@ export function ExerciseLogSection({
   };
 
   const handleSave = (setIndex: number) => {
-    const result = logRow(setIndex, false);
+    const result = logRow(setIndex);
     if (!result) return;
     flashSaved(setIndex);
     if (result.isPR) showPR(result, result.weightKg);
@@ -145,9 +146,11 @@ export function ExerciseLogSection({
 
   const handleMarkAll = () => {
     let best: PRResult | null = null;
+    // First session of an exercise has no history: repeat today's last logged set.
+    const lastToday = [...todaySets.values()].sort((x, y) => y.setIndex - x.setIndex)[0];
     for (let setIndex = 0; setIndex < setsCount; setIndex++) {
       if (todaySets.has(setIndex)) continue;
-      const result = logRow(setIndex, true);
+      const result = logRow(setIndex, lastSetFor(setIndex) ?? lastToday);
       if (result?.isPR && (!best || result.weightKg > best.weightKg)) best = result;
     }
     if (best) showPR(best, best.weightKg);
@@ -213,7 +216,7 @@ export function ExerciseLogSection({
             aria-hidden="true"
           >
             <span className={`shrink-0 text-center ${gymMode ? "w-10" : "w-8"}`}>SERIE</span>
-            <span className="flex-1 text-center">KG</span>
+            <span className="flex-1 grow-[2] text-center">KG</span>
             <span className="flex-1 text-center">REPS</span>
             <span className="flex-1 text-center">RIR</span>
             <span className={`shrink-0 ${gymMode ? "w-14" : "w-11"}`} />
@@ -224,7 +227,8 @@ export function ExerciseLogSection({
             const last = lastSetFor(setIndex);
             const draft = draftFor(setIndex);
             const type = effectiveType(setIndex);
-            const inputClass = `w-0 flex-1 rounded-lg bg-black/40 border border-gray-700 px-1 text-white text-center placeholder:text-gray-600 focus:border-accent-cyan focus:outline-none ${controlHeight}`;
+            // 16px text: iOS Safari zooms the page on focus below that, and it still fits "12.5" in a narrow column.
+            const inputClass = `w-0 flex-1 rounded-lg bg-black/40 border border-gray-700 px-1 text-white text-center placeholder:text-gray-600 placeholder:text-xs focus:border-accent-cyan focus:outline-none ${gymMode ? "min-h-14" : "min-h-11"} text-base`;
             return (
               <div
                 key={setIndex}
@@ -252,7 +256,8 @@ export function ExerciseLogSection({
                   placeholder={saved ? formatKg(saved.weightKg) : last ? formatKg(last.weightKg) : "kg"}
                   value={draft.weight}
                   onChange={(e) => updateDraft(setIndex, "weight", e.target.value)}
-                  className={inputClass}
+                  // Wider than reps/RIR: weights like "112.5" are the longest value in the row.
+                  className={`${inputClass} grow-[2]`}
                 />
                 <input
                   type="text"

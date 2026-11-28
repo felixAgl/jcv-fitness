@@ -1,3 +1,4 @@
+import { localDateKey } from "../../services/streak";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ExerciseLogSection } from "../ExerciseLogSection";
@@ -6,7 +7,7 @@ import type { LoggedSet } from "../../types";
 
 vi.mock("@/features/shared/analytics/track", () => ({ track: vi.fn() }));
 
-const today = new Date().toISOString().split("T")[0];
+const today = localDateKey();
 
 function renderSection(opts: { log?: LoggedSet[]; setsCount?: number; gymMode?: boolean } = {}) {
   const log = opts.log ?? [];
@@ -100,6 +101,24 @@ describe("ExerciseLogSection set table", () => {
     expect(onLogSet).toHaveBeenCalledTimes(2);
     expect(onLogSet.mock.calls[0][0]).toMatchObject({ setIndex: 1, reps: 6, weightKg: 40 });
     expect(onLogSet.mock.calls.every((c) => c[0].setIndex !== 0)).toBe(true);
+  });
+
+  it("Marcar todo repeats today's last logged set when there is no previous session", () => {
+    const onLogSet = renderSection({
+      log: [prev({ date: today, setIndex: 0, reps: 10, weightKg: 12.5, rir: 2, setType: "drop" })],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Marcar todo" }));
+    expect(onLogSet).toHaveBeenCalledTimes(2);
+    expect(onLogSet.mock.calls[0][0]).toMatchObject({ setIndex: 1, reps: 10, weightKg: 12.5, rir: 2 });
+    expect(onLogSet.mock.calls[1][0]).toMatchObject({ setIndex: 2, reps: 10, weightKg: 12.5, rir: 2 });
+    // the set type is a per-set choice and is never copied
+    expect(onLogSet.mock.calls[0][0].setType).toBeUndefined();
+  });
+
+  it("Marcar todo logs nothing when there are no values to reuse", () => {
+    const onLogSet = renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "Marcar todo" }));
+    expect(onLogSet).not.toHaveBeenCalled();
   });
 
   it("shows the previous session placeholders and summary", () => {

@@ -44,10 +44,20 @@ export interface StreakResult {
   freezeConsumedOn: string | null;
 }
 
+/**
+ * Calendar date (YYYY-MM-DD) on the user's wall clock. Use this for "today":
+ * the UTC date from toISOString() is already tomorrow on an evening in the Americas.
+ */
+export function localDateKey(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 function previousDay(date: string): string {
   const d = new Date(date + "T12:00:00");
   d.setDate(d.getDate() - 1);
-  return d.toISOString().split("T")[0];
+  return localDateKey(d);
 }
 
 export function computeStreak(

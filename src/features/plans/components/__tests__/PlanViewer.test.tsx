@@ -475,6 +475,21 @@ describe("PlanViewer", () => {
       expect(screen.queryByRole("button", { name: "Finalizar entreno" })).not.toBeInTheDocument();
     });
 
+    it.each([
+      ["the service returns progress where today is still not completed", () => Promise.resolve(progressWith(false))],
+      ["the service returns null", () => Promise.resolve(null)],
+      ["the service rejects", () => Promise.reject(new Error("offline"))],
+    ])("shows an error and keeps the button when %s", async (_label, outcome) => {
+      vi.spyOn(progressService, "updateDayProgress").mockImplementation(outcome);
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+      await user.click(screen.getByRole("button", { name: "Finalizar entreno" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar");
+      expect(screen.getByRole("button", { name: "Finalizar entreno" })).toBeEnabled();
+      expect(screen.queryByText("Entreno completado")).not.toBeInTheDocument();
+    });
+
     it("reflects the completed state in the resumen card afterwards", async () => {
       vi.spyOn(progressService, "updateDayProgress").mockResolvedValue(progressWith(true));
       render(<PlanViewer plan={planFor()} />);

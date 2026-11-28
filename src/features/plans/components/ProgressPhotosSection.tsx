@@ -1,5 +1,6 @@
 "use client";
 
+import { localDateKey } from "../services/streak";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Share2, X } from "lucide-react";
 import { track } from "@/features/shared/analytics/track";
@@ -40,9 +41,9 @@ export function ProgressPhotosSection({ planStartDate, userId }: ProgressPhotosS
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingCheckpointRef = useRef<PhotoCheckpoint | null>(null);
 
-  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const today = useMemo(() => localDateKey(), []);
   const startDate = useMemo(
-    () => planStartDate.toISOString().split("T")[0],
+    () => localDateKey(planStartDate),
     [planStartDate]
   );
   const dayNumber = planDayNumber(startDate, today);
