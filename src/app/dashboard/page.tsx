@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ProtectedRoute } from "@/features/auth";
 import { SubscriptionCard, QuickActions, UserProfile, VideoTutorials } from "@/features/dashboard";
 import { PlanStatusCard } from "@/features/plans/components/PlanStatusCard";
+import { RetoDashboardCard } from "@/features/reto";
 import { buildWhatsAppUrl } from "@/features/landing/utils/whatsapp";
 
 export default function DashboardPage() {
@@ -25,6 +26,7 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">
+              <RetoDashboardCard />
               <PlanStatusCard />
               <SubscriptionCard />
               <div>

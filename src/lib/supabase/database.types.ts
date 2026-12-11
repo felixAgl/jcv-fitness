@@ -203,6 +203,10 @@ export interface Database {
         Args: Record<string, never>;
         Returns: number;
       };
+      claim_reto_access: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       cancel_subscription: {
         Args: { p_subscription_id: string };
         Returns: boolean;
