@@ -128,8 +128,11 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
     !isPreview
   );
 
-  // Generate workout plan based on user selections
+  // A trainer's fixed routine (customWorkout) wins; otherwise generate the
+  // workout plan from the user's wizard selections.
+  const customWorkout = planData.customWorkout;
   const workoutPlan: WorkoutDay[] = useMemo(() => {
+    if (customWorkout) return customWorkout.days;
     if (!planData.level || !planData.goal) return [];
     return generateWorkoutPlan(
       planData.level,
@@ -137,7 +140,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
       planData.selectedExercises,
       planData.time
     );
-  }, [planData.level, planData.goal, planData.selectedExercises, planData.time]);
+  }, [customWorkout, planData.level, planData.goal, planData.selectedExercises, planData.time]);
 
   // Calorie targets (simplified - in real app use the calculateCalories function)
   const calories = useMemo(() => {
@@ -280,7 +283,9 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
             <h1 className="text-2xl md:text-3xl font-bold text-white">
               {isPreview
                 ? "Plan de Ejemplo - JCV Fitness"
-                : planData.userName ? `Plan de ${planData.userName}` : "Tu Plan de Entrenamiento"}
+                : customWorkout
+                  ? customWorkout.name
+                  : planData.userName ? `Plan de ${planData.userName}` : "Tu Plan de Entrenamiento"}
             </h1>
           </div>
           {!isPreview && !plan.isExpired && (
@@ -372,7 +377,15 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                 }}
               />
 
-              {/* Plan Overview */}
+              {/* Plan Overview (a trainer routine has no wizard settings: show its notes) */}
+              {customWorkout ? (
+                <div className="bg-gray-900/50 rounded-xl p-6 border border-gray-800">
+                  <h2 className="text-lg font-bold text-accent-cyan mb-4">{customWorkout.name}</h2>
+                  {customWorkout.notes.map((note) => (
+                    <p key={note} className="text-sm text-gray-300">{note}</p>
+                  ))}
+                </div>
+              ) : (
               <div className="bg-gray-900/50 rounded-xl p-6 border border-gray-800">
                 <h2 className="text-lg font-bold text-accent-cyan mb-4">Configuración del programa</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -406,6 +419,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                   </div>
                 </div>
               </div>
+              )}
 
               {/* Body Data */}
               {planData.userBodyData && (
@@ -433,19 +447,26 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
               )}
 
               {/* Quick Stats */}
-              <div className="grid grid-cols-3 gap-4">
+              {/* A trainer routine has no wizard selections: count its own exercises, no foods */}
+              <div className={`grid ${customWorkout ? "grid-cols-2" : "grid-cols-3"} gap-4`}>
                 <div className="bg-gradient-to-br from-accent-cyan/20 to-accent-cyan/5 rounded-xl p-6 border border-accent-cyan/30 hover-lift">
                   <div className="font-display text-5xl tracking-wide text-accent-cyan">{workoutPlan.filter(d => !d.restDay).length}</div>
                   <div className="text-gray-400 text-sm">Dias de Entreno</div>
                 </div>
                 <div className="bg-gradient-to-br from-accent-cyan/20 to-accent-cyan/5 rounded-xl p-6 border border-accent-cyan/30 hover-lift">
-                  <div className="font-display text-5xl tracking-wide text-accent-cyan">{selectedExercises.length}</div>
+                  <div className="font-display text-5xl tracking-wide text-accent-cyan">
+                    {customWorkout
+                      ? customWorkout.days.reduce((n, d) => n + d.exercises.length, 0)
+                      : selectedExercises.length}
+                  </div>
                   <div className="text-gray-400 text-sm">Ejercicios</div>
                 </div>
+                {!customWorkout && (
                 <div className="bg-gradient-to-br from-accent-success/20 to-accent-success/5 rounded-xl p-6 border border-accent-success/30 hover-lift">
                   <div className="font-display text-5xl tracking-wide text-accent-success">{selectedFoods.length}</div>
                   <div className="text-gray-400 text-sm">Alimentos</div>
                 </div>
+                )}
               </div>
 
               {/* Download CTA / Preview CTA */}
@@ -466,7 +487,8 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                     </Link>
                   </div>
                 </div>
-              ) : !plan.isExpired && (
+              ) : !plan.isExpired && !customWorkout && (
+                // ponytail: the PDF is built from wizard answers; a trainer routine has none, so no PDF yet.
                 <div className="bg-gradient-to-r from-accent-cyan/10 to-accent-success/10 rounded-xl p-6 border border-accent-cyan/30">
                   <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                     <div>
@@ -534,6 +556,15 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                 </button>
               </div>
 
+              {/* Trainer notes for the whole routine (e.g. daily cardio) */}
+              {customWorkout && customWorkout.notes.length > 0 && (
+                <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-4 space-y-1">
+                  {customWorkout.notes.map((note) => (
+                    <p key={note} className="text-sm text-gray-300">{note}</p>
+                  ))}
+                </div>
+              )}
+
               {/* Day Selector */}
               <div className="flex gap-2 overflow-x-auto pb-2">
                 {workoutPlan.map((day, index) => (
@@ -566,7 +597,8 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                     <h3 className="font-display text-3xl leading-none tracking-wide text-white">{currentWorkout.name}</h3>
                     {!currentWorkout.restDay && (
                       <p className="mt-2 text-sm text-gray-400">
-                        {currentWorkout.exercises.length} ejercicios · ~{currentWorkout.duration} min
+                        {currentWorkout.exercises.length} ejercicios
+                        {currentWorkout.duration > 0 && ` · ~${currentWorkout.duration} min`}
                       </p>
                     )}
                     {isViewingToday && totalSets > 0 && (
@@ -619,6 +651,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                       <div className="flex flex-col gap-3">
                         {currentWorkout.exercises.map((exercise, idx) => {
                           const exerciseDetails = getExerciseById(exercise.exerciseId);
+                          const exerciseName = exercise.name ?? exerciseDetails?.name;
                           return (
                             <div
                               key={idx}
@@ -634,22 +667,25 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                 <ExerciseMediaThumb
                                   exerciseId={exercise.exerciseId}
                                   emoji={exerciseDetails?.emoji}
-                                  name={exerciseDetails?.name}
+                                  name={exerciseName}
                                   workoutLog={workoutLog}
                                 />
                                 <div className="flex-1 min-w-0">
                                   <h4 className={`font-semibold text-white ${gymMode ? "text-2xl leading-tight" : ""}`}>
-                                    {exerciseDetails?.name || exercise.exerciseId}
+                                    {exerciseName || exercise.exerciseId}
                                   </h4>
                                   {!gymMode && exerciseDetails?.altName && (
                                     <p className="text-xs text-gray-500 mt-0.5">{exerciseDetails.altName}</p>
                                   )}
-                                  {!gymMode && (
+                                  {/* A trainer routine is shown exactly as the trainer wrote it, in gym mode too */}
+                                  {customWorkout ? (
+                                    <p className="mt-1 text-sm text-gray-300 whitespace-pre-line">{exercise.notes}</p>
+                                  ) : !gymMode && (
                                     <p className="mt-1 text-sm text-gray-300">
                                       {exercise.sets} series · {exercise.reps} reps · {exercise.rest} descanso
                                     </p>
                                   )}
-                                  {!gymMode && exercise.notes && exercise.notes !== GENERIC_EXERCISE_NOTE && (
+                                  {!customWorkout && !gymMode && exercise.notes && exercise.notes !== GENERIC_EXERCISE_NOTE && (
                                     <p className="text-sm text-gray-400 mt-2 italic">
                                       Tip: {exercise.notes}
                                     </p>

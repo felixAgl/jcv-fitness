@@ -318,6 +318,67 @@ describe("PlanViewer", () => {
     });
   });
 
+  describe("Custom trainer routine (plan_data.customWorkout)", () => {
+    const customPlan = () =>
+      createMockPlan({
+        planData: {
+          ...createMockPlan().planData,
+          userName: "",
+          level: null,
+          goal: null,
+          customWorkout: {
+            name: "PLAN DE ENTRENAMIENTO V.I.P ONE",
+            notes: ["Vas a realizar 15 min de cardio liss"],
+            days: [
+              {
+                dayNumber: 1,
+                name: "PANTORRILLA + ABS",
+                muscleGroups: ["ABS"],
+                duration: 0,
+                restDay: false,
+                exercises: [
+                  {
+                    exerciseId: "bench_press",
+                    name: "SENTADILLA LIBRE CON BARRA",
+                    sets: 7,
+                    reps: "30, 18, 18, rest-pause 15 x4",
+                    rest: "15 seg en el rest-pause",
+                    notes: "1 Rest-pause; 4 Series x 15 Rep descansando 15 seg entre serie",
+                  },
+                ],
+              },
+              { dayNumber: 2, name: "DESCANSO", muscleGroups: [], duration: 0, restDay: true, exercises: [] },
+            ],
+          },
+        },
+      });
+
+    it("renders the trainer routine instead of the generated one", async () => {
+      const { generateWorkoutPlan } = await import("@/features/wizard/data/workout-templates");
+      render(<PlanViewer plan={customPlan()} />);
+
+      expect(screen.getByRole("heading", { level: 1, name: "PLAN DE ENTRENAMIENTO V.I.P ONE" })).toBeInTheDocument();
+      // Resumen counts the routine's own exercises; no foods stat, no wizard-based PDF.
+      expect(screen.getByText("Ejercicios").previousElementSibling).toHaveTextContent("1");
+      expect(screen.queryByText("Alimentos")).not.toBeInTheDocument();
+      expect(screen.queryByText("Descarga tu plan en PDF")).not.toBeInTheDocument();
+      await user.click(screen.getByText("Rutina Semanal"));
+
+      expect(screen.getByText("Vas a realizar 15 min de cardio liss")).toBeInTheDocument();
+      expect(screen.getByText("PANTORRILLA + ABS")).toBeInTheDocument();
+      expect(screen.getByText("SENTADILLA LIBRE CON BARRA")).toBeInTheDocument();
+      expect(screen.queryByText("Press de Banca")).not.toBeInTheDocument();
+      // The trainer's lines are shown verbatim, without the generated summary or "Tip:".
+      expect(
+        screen.getByText("1 Rest-pause; 4 Series x 15 Rep descansando 15 seg entre serie")
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/series · .* reps · .* descanso/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Tip:/)).not.toBeInTheDocument();
+      expect(screen.getByText("1 ejercicios")).toBeInTheDocument();
+      expect(generateWorkoutPlan).not.toHaveBeenCalled();
+    });
+  });
+
   describe("Alimentacion Tab", () => {
     it("should show meal plan", async () => {
       render(<PlanViewer plan={createMockPlan()} />);

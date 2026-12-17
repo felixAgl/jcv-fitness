@@ -103,6 +103,8 @@ export interface WorkoutDay {
 
 export interface WorkoutExercise {
   exerciseId: string;
+  /** Display name; overrides the catalog name (fixed trainer routines). */
+  name?: string;
   sets: number;
   reps: string;
   rest: string;

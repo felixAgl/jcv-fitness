@@ -70,7 +70,10 @@ interface UsePlanActions {
 }
 
 export function usePlan(): UsePlanState & UsePlanActions {
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { user, profile, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  // The profile loads after sign-in work that can create a plan (Reto 60 Pro
+  // Max routine), so read the plan again once it arrives.
+  const profileId = profile?.id;
   const [state, setState] = useState<UsePlanState>({
     plan: null,
     isLoading: true,
@@ -145,7 +148,7 @@ export function usePlan(): UsePlanState & UsePlanActions {
     if (!isAuthLoading) {
       fetchPlan();
     }
-  }, [isAuthLoading, fetchPlan]);
+  }, [isAuthLoading, fetchPlan, profileId]);
 
   const createPlan = useCallback(
     async (planData: WizardState, planType: PlanType = "free") => {
