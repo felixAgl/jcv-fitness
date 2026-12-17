@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef, ty
 import type { User, Session, AuthChangeEvent } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { Tables } from "@/lib/supabase/database.types";
+import { assignRetoPlan } from "@/features/reto/assignRetoPlan";
 
 interface AuthState {
   user: User | null;
@@ -46,7 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Reto 60 Pro Max: grants challenge access to enrolled emails before the
       // profile is read, so the entitlement flags below are already current.
       // A failure (e.g. function not deployed) must never block sign-in.
-      await supabase.rpc("claim_reto_access").then(undefined, () => undefined);
+      const claim = await supabase.rpc("claim_reto_access").then(
+        (result) => result,
+        () => null
+      );
+      // Participants without a plan get the challenge routine. Never
+      // overwrites an existing plan and never throws (see assignRetoPlan).
+      if (claim?.data === true) await assignRetoPlan(userId);
 
       const { data, error } = await supabase
         .from("profiles")

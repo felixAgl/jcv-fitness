@@ -1,4 +1,4 @@
-import type { WizardState } from "@/features/wizard/types";
+import type { WizardState, WorkoutDay } from "@/features/wizard/types";
 
 export type PlanType = "free" | "paid";
 
@@ -65,7 +65,21 @@ export interface LoggedSet {
   setType?: SetType;
 }
 
+/**
+ * A fixed weekly routine written by a trainer (e.g. the Reto 60 Pro Max plan).
+ * When present on plan_data it replaces the routine generated from the wizard
+ * answers. `days` holds Lunes..Domingo in order; `notes` are plan-wide
+ * instructions shown above the routine.
+ */
+export interface CustomWorkout {
+  name: string;
+  notes: string[];
+  days: WorkoutDay[];
+}
+
 export interface PlanDataWithProgress extends WizardState {
+  /** Fixed trainer routine. Absent on wizard-generated plans. */
+  customWorkout?: CustomWorkout;
   progress?: PlanProgress;
   /** Workout logging (idea #10). Absent on plans created before it shipped. */
   workoutLog?: LoggedSet[];

@@ -70,7 +70,7 @@ export function TodayWorkoutCard({ day, weekdayLabel, completed, onOpen }: Today
       <div data-testid="today-stats" className="grid grid-cols-3 gap-2">
         <Stat value={day.exercises.length} label="ejercicios" />
         <Stat value={totalSets} label="series" />
-        <Stat value={`${day.duration} min`} label="estimado" />
+        {day.duration > 0 && <Stat value={`${day.duration} min`} label="estimado" />}
       </div>
 
       {!completed && (

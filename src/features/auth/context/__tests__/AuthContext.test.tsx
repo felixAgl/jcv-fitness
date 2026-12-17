@@ -16,6 +16,11 @@ vi.mock("@/lib/supabase/client", () => ({
 
 import { createClient } from "@/lib/supabase/client";
 
+const mockAssignRetoPlan = vi.fn();
+vi.mock("@/features/reto/assignRetoPlan", () => ({
+  assignRetoPlan: (userId: string) => mockAssignRetoPlan(userId),
+}));
+
 // Test component to access auth context
 function TestAuthConsumer({ onAuthChange }: { onAuthChange?: (auth: ReturnType<typeof useAuth>) => void }) {
   const auth = useAuth();
@@ -59,10 +64,51 @@ describe("AuthContext", () => {
     });
 
     vi.mocked(createClient).mockReturnValue(mockSupabase.client as never);
+    mockAssignRetoPlan.mockResolvedValue("exists");
   });
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe("Reto 60 Pro Max plan on profile load", () => {
+    const signedIn = (claim: () => Promise<unknown>) => {
+      const mockUser = createMockUser();
+      mockSupabase.client.auth.getSession.mockResolvedValue({
+        data: { session: createMockSession(mockUser) },
+        error: null,
+      });
+      mockSupabase.mocks.single.mockResolvedValue({
+        data: createMockProfile({ full_name: "Reto User" }),
+        error: null,
+      });
+      mockSupabase.mocks.rpc.mockImplementation(claim);
+      render(
+        <AuthProvider>
+          <TestAuthConsumer />
+        </AuthProvider>
+      );
+      return mockUser;
+    };
+
+    it("assigns the reto plan when claim_reto_access returns true", async () => {
+      const mockUser = signedIn(() => Promise.resolve({ data: true, error: null }));
+      await waitFor(() => expect(screen.getByTestId("profile-name").textContent).toBe("Reto User"));
+      expect(mockSupabase.mocks.rpc).toHaveBeenCalledWith("claim_reto_access");
+      expect(mockAssignRetoPlan).toHaveBeenCalledWith(mockUser.id);
+    });
+
+    it("does not assign when the user has no challenge access", async () => {
+      signedIn(() => Promise.resolve({ data: false, error: null }));
+      await waitFor(() => expect(screen.getByTestId("profile-name").textContent).toBe("Reto User"));
+      expect(mockAssignRetoPlan).not.toHaveBeenCalled();
+    });
+
+    it("still loads the profile when the claim fails", async () => {
+      signedIn(() => Promise.reject(new Error("function not deployed")));
+      await waitFor(() => expect(screen.getByTestId("profile-name").textContent).toBe("Reto User"));
+      expect(mockAssignRetoPlan).not.toHaveBeenCalled();
+    });
   });
 
   describe("Initial State", () => {
