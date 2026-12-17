@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { LoggedSet, PlanDataWithProgress } from "../types";
+import type { LoggedSet, PlanDataWithProgress, SetType } from "../types";
 
 /**
  * Workout logging with PR detection (idea #10).
@@ -79,6 +79,64 @@ export function epley1RM(weightKg: number, reps: number): number {
   return weightKg * (1 + reps / 30);
 }
 
+/** Cycle a set type on the row toggle: normal -> drop -> fail -> normal. */
+export function nextSetType(current?: SetType): SetType {
+  if (current === "drop") return "fail";
+  if (current === "fail") return "normal";
+  return "drop";
+}
+
+/** RIR input -> integer 0-5, or undefined when empty/invalid. */
+export function parseRir(raw: string): number | undefined {
+  if (!/^\d$/.test(raw.trim())) return undefined;
+  const value = Number.parseInt(raw, 10);
+  return value >= 0 && value <= 5 ? value : undefined;
+}
+
+export interface SetDraft {
+  reps: string;
+  weight: string;
+  rir: string;
+  setType?: SetType;
+}
+
+export type ResolvedSetValues = Pick<LoggedSet, "reps" | "weightKg" | "rir" | "setType">;
+
+/**
+ * Resolve the values to log for one row: draft input wins, then the set already
+ * logged today, then (only when `previous` is given) the previous session.
+ * setType comes from the draft or the saved set, never from a previous session.
+ * Returns null when reps/weight are missing or invalid. "normal" is omitted.
+ */
+export function resolveSetValues(
+  draft: SetDraft,
+  saved: LoggedSet | undefined,
+  previous?: LoggedSet
+): ResolvedSetValues | null {
+  const reps =
+    draft.reps !== "" ? Number.parseInt(draft.reps, 10) : (saved?.reps ?? previous?.reps);
+  const weightKg =
+    draft.weight !== ""
+      ? Number.parseFloat(draft.weight.replace(",", "."))
+      : (saved?.weightKg ?? previous?.weightKg);
+
+  if (
+    reps === undefined || weightKg === undefined ||
+    !Number.isFinite(reps) || !Number.isFinite(weightKg) ||
+    reps <= 0 || weightKg < 0
+  ) {
+    return null;
+  }
+
+  const rir = draft.rir !== "" ? parseRir(draft.rir) : (saved?.rir ?? previous?.rir);
+  const setType = draft.setType ?? saved?.setType;
+
+  const out: ResolvedSetValues = { reps, weightKg };
+  if (rir !== undefined) out.rir = rir;
+  if (setType && setType !== "normal") out.setType = setType;
+  return out;
+}
+
 export interface PRResult {
   /** True when the candidate set beats max weight and/or max estimated 1RM. */
   isPR: boolean;
@@ -142,6 +200,34 @@ export function getSessionMaxes(
     .map(([date, maxWeightKg]) => ({ date, maxWeightKg }))
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-limit);
+}
+
+export interface HistorySession {
+  date: string;
+  sets: LoggedSet[];
+  /** Sum of weightKg x reps over the session's sets. */
+  volume: number;
+  /** Best Epley estimate over the session's sets, rounded. */
+  estimated1RM: number;
+}
+
+/**
+ * Per-exercise history: one entry per date, newest first, sets ordered by
+ * setIndex. Old logs without rir/setType pass through unchanged.
+ */
+export function getExerciseHistory(log: LoggedSet[], exerciseId: string): HistorySession[] {
+  const byDate = new Map<string, LoggedSet[]>();
+  for (const entry of getLogsForExercise(log, exerciseId)) {
+    byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry]);
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, sets]) => ({
+      date,
+      sets,
+      volume: Math.round(sets.reduce((sum, s) => sum + s.weightKg * s.reps, 0) * 10) / 10,
+      estimated1RM: Math.round(Math.max(...sets.map((s) => epley1RM(s.weightKg, s.reps)))),
+    }));
 }
 
 /**

@@ -1,10 +1,11 @@
+import { localDateKey } from "../../services/streak";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { TrackingCalendar } from "../TrackingCalendar";
 import type { PlanProgress, PlanDataWithProgress } from "../../types";
 import type { WorkoutDay } from "@/features/wizard/types";
 
-const today = new Date().toISOString().split("T")[0];
+const today = localDateKey();
 
 const mockToggleWorkout = vi.fn();
 

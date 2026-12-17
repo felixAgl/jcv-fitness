@@ -44,10 +44,31 @@ export interface StreakResult {
   freezeConsumedOn: string | null;
 }
 
+/**
+ * Calendar date (YYYY-MM-DD) on the user's wall clock. Use this for "today":
+ * the UTC date from toISOString() is already tomorrow on an evening in the Americas.
+ */
+export function localDateKey(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+const SHORT_WEEKDAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const SHORT_MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** "vie 20 nov" for a YYYY-MM-DD key, "Hoy" for today's; unparseable input is returned as is. */
+export function formatSessionDate(dateKey: string, today: string = localDateKey()): string {
+  if (dateKey === today) return "Hoy";
+  const d = new Date(dateKey + "T12:00:00");
+  if (Number.isNaN(d.getTime())) return dateKey;
+  return `${SHORT_WEEKDAYS[d.getDay()]} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+}
+
 function previousDay(date: string): string {
   const d = new Date(date + "T12:00:00");
   d.setDate(d.getDate() - 1);
-  return d.toISOString().split("T")[0];
+  return localDateKey(d);
 }
 
 export function computeStreak(

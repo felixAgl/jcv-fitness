@@ -1,0 +1,34 @@
+{
+  "_doc": [
+    "free-exercise-db muscle vocabulary -> canonical JCV muscle regions.",
+    "Source vocabulary: https://github.com/yuhonas/free-exercise-db (Unlicense / public domain, JSON metadata only).",
+    "CANONICAL VOCABULARY: the region ids on the right are the SAME ids the 2D SVG atlas uses",
+    "(src/shared/components/MuscleAtlas/atlas-data.ts, AtlasRegionId) and the same names",
+    "build_scene.py bakes as JCV_<region> vertex groups — one exercise definition drives the",
+    "2D atlas (app/overlays) and the 3D glow (videos) identically.",
+    "Approximations (mirroring the atlas's muscle-map.ts, on purpose):",
+    "  abductors   -> glutes  gluteus medius/minimus are the main hip abductors",
+    "  middle back -> lats    rhomboid/mid-trap region; single upper-back shape in both systems",
+    "null = no honest region in either system; render_exercise.py skips it with a log line:",
+    "  neck - sternocleidomastoid; the atlas treats the neck as structural-only, so does the mannequin"
+  ],
+  "map": {
+    "abdominals": "abs",
+    "abductors": "glutes",
+    "adductors": "adductors",
+    "biceps": "biceps",
+    "calves": "calves",
+    "chest": "pectorals",
+    "forearms": "forearms",
+    "glutes": "glutes",
+    "hamstrings": "hamstrings",
+    "lats": "lats",
+    "lower back": "lower-back",
+    "middle back": "lats",
+    "neck": null,
+    "quadriceps": "quads",
+    "shoulders": "delts",
+    "traps": "traps",
+    "triceps": "triceps"
+  }
+}

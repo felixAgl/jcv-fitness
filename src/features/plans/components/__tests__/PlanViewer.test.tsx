@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PlanViewer } from "../PlanViewer";
+import { progressService } from "../../services/progress-service";
 import { createMockProfile } from "@/test/mocks/supabase";
 
 // Mock next/navigation
@@ -162,7 +163,7 @@ describe("PlanViewer", () => {
     it("should show days remaining", () => {
       render(<PlanViewer plan={createMockPlan({ daysRemaining: 30 })} />);
 
-      expect(screen.getByText("30 dias")).toBeInTheDocument();
+      expect(screen.getByText("30 días")).toBeInTheDocument();
     });
 
     it("should navigate back when back button clicked", async () => {
@@ -178,7 +179,7 @@ describe("PlanViewer", () => {
     it("should show warning when plan expires in 7 days or less", () => {
       render(<PlanViewer plan={createMockPlan({ daysRemaining: 5, isExpired: false })} />);
 
-      expect(screen.getByText(/Tu plan vence en 5 dias/)).toBeInTheDocument();
+      expect(screen.getByText(/Tu plan vence en 5 días/)).toBeInTheDocument();
       expect(screen.getByText("Renovar")).toBeInTheDocument();
     });
 
@@ -229,10 +230,11 @@ describe("PlanViewer", () => {
     it("should show plan configuration", () => {
       render(<PlanViewer plan={createMockPlan()} />);
 
-      expect(screen.getByText("Configuracion del Programa")).toBeInTheDocument();
+      expect(screen.getByText("Configuración del programa")).toBeInTheDocument();
       expect(screen.getByText("Intermedio")).toBeInTheDocument();
       expect(screen.getByText("Ganar Músculo")).toBeInTheDocument();
-      expect(screen.getByText("60 min")).toBeInTheDocument();
+      // the today card may also show a duration, depending on the weekday
+      expect(screen.getAllByText("60 min").length).toBeGreaterThan(0);
     });
 
     it("should show body data", () => {
@@ -282,9 +284,7 @@ describe("PlanViewer", () => {
       await user.click(screen.getByText("Rutina Semanal"));
 
       expect(screen.getByText("Press de Banca")).toBeInTheDocument();
-      expect(screen.getByText("4×")).toBeInTheDocument();
-      expect(screen.getAllByText("series").length).toBeGreaterThan(0);
-      expect(screen.getByText("8-10")).toBeInTheDocument();
+      expect(screen.getByText("4 series · 8-10 reps · 90s descanso")).toBeInTheDocument();
     });
 
     it("should show real tips but hide the generic default note", async () => {
@@ -305,7 +305,7 @@ describe("PlanViewer", () => {
       const dayButtons = screen.getAllByText("Descanso");
       await user.click(dayButtons[0].closest("button")!);
 
-      expect(screen.getByText("Dia de Descanso")).toBeInTheDocument();
+      expect(screen.getByText("Día de descanso")).toBeInTheDocument();
     });
 
     it("should show muscle groups", async () => {
@@ -420,6 +420,110 @@ describe("PlanViewer", () => {
       expect(screen.queryByText("Tip: Controlar el movimiento")).not.toBeInTheDocument();
       expect(screen.queryByText("Pecho")).not.toBeInTheDocument();
       window.localStorage.removeItem("jcv-gym-mode");
+    });
+  });
+
+  describe("Finalizar entreno", () => {
+    // Monday 2026-01-05 => rutina day index 0 ("Dia 1", 2 exercises).
+    const TODAY = "2026-01-05";
+    const progressWith = (completed: boolean) => ({
+      totalWeeks: 1,
+      currentWeek: 1,
+      weeks: [
+        {
+          weekNumber: 1,
+          startDate: TODAY,
+          endDate: "2026-01-11",
+          days: { [TODAY]: { date: TODAY, workoutCompleted: completed, mealsTracked: false } },
+        },
+      ],
+      stats: { totalWorkoutsCompleted: 0, totalWorkoutsPlanned: 4, currentStreak: 0, longestStreak: 0, completionRate: 0 },
+    });
+    const planFor = (progress = progressWith(false)) =>
+      createMockPlan({
+        planData: {
+          ...createMockPlan().planData,
+          progress,
+          workoutLog: [{ date: TODAY, exerciseId: "bench_press", setIndex: 0, reps: 8, weightKg: 60 }],
+        },
+      });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00Z`) });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("shows progress and finishes today's workout through the progress service", async () => {
+      const updateSpy = vi
+        .spyOn(progressService, "updateDayProgress")
+        .mockResolvedValue(progressWith(true));
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+
+      expect(screen.getByText("Has completado 1 de 2 ejercicios")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Finalizar entreno" }));
+
+      expect(updateSpy).toHaveBeenCalledWith("plan-123", TODAY, {
+        workoutCompleted: true,
+        exercisesCompleted: ["bench_press"],
+      });
+      expect(await screen.findByText("Entreno completado")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Finalizar entreno" })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["the service returns progress where today is still not completed", () => Promise.resolve(progressWith(false))],
+      ["the service returns null", () => Promise.resolve(null)],
+      ["the service rejects", () => Promise.reject(new Error("offline"))],
+    ])("shows an error and keeps the button when %s", async (_label, outcome) => {
+      vi.spyOn(progressService, "updateDayProgress").mockImplementation(outcome);
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+      await user.click(screen.getByRole("button", { name: "Finalizar entreno" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar");
+      expect(screen.getByRole("button", { name: "Finalizar entreno" })).toBeEnabled();
+      expect(screen.queryByText("Entreno completado")).not.toBeInTheDocument();
+    });
+
+    it("reflects the completed state in the resumen card afterwards", async () => {
+      vi.spyOn(progressService, "updateDayProgress").mockResolvedValue(progressWith(true));
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+      await user.click(screen.getByRole("button", { name: "Finalizar entreno" }));
+      await screen.findByText("Entreno completado");
+      await user.click(screen.getByText("Resumen"));
+
+      expect(screen.getAllByText("Completado").length).toBeGreaterThan(0);
+    });
+
+    it("shows series progress and opens the first unfinished exercise's table", async () => {
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+
+      const bar = screen.getByRole("progressbar", { name: "Progreso del entreno" });
+      expect(bar).toHaveAttribute("aria-valuenow", "1");
+      expect(Number(bar.getAttribute("aria-valuemax"))).toBeGreaterThan(1);
+      // bench_press has a set logged but sets remaining, so its table is open
+      expect(screen.getAllByLabelText("Peso serie 1")).toHaveLength(1);
+    });
+
+    it("does not show the finish bar for a day that is not today", async () => {
+      render(<PlanViewer plan={planFor()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+      await user.click(screen.getByText("Día 3"));
+
+      expect(screen.queryByText(/Has completado/)).not.toBeInTheDocument();
+    });
+
+    it("does not show the finish bar in preview mode", async () => {
+      render(<PlanViewer plan={planFor()} isPreview />);
+      await user.click(screen.getByText("Rutina Semanal"));
+
+      expect(screen.queryByText(/Has completado/)).not.toBeInTheDocument();
     });
   });
 

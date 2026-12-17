@@ -43,6 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return null;
 
     try {
+      // Reto 60 Pro Max: grants challenge access to enrolled emails before the
+      // profile is read, so the entitlement flags below are already current.
+      // A failure (e.g. function not deployed) must never block sign-in.
+      await supabase.rpc("claim_reto_access").then(undefined, () => undefined);
+
       const { data, error } = await supabase
         .from("profiles")
         .select("*")

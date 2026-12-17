@@ -3,7 +3,87 @@ import {
   generateWorkoutPlan,
   getVideoUrl,
   EXERCISE_VIDEOS,
+  EXERCISES_BY_MUSCLE,
 } from "../data/workout-templates";
+import type { WorkoutDay } from "../types";
+
+const MAJOR_MUSCLES = [
+  "pecho",
+  "espalda",
+  "hombros",
+  "biceps",
+  "triceps",
+  "cuadriceps",
+  "femoral",
+  "gluteos",
+];
+
+/** Days of the week on which `muscle` gets at least one exercise. */
+function daysTraining(plan: WorkoutDay[], muscle: string): number {
+  const ids = new Set(EXERCISES_BY_MUSCLE[muscle].map((e) => e.id));
+  return plan.filter((d) => d.exercises.some((ex) => ids.has(ex.exerciseId)))
+    .length;
+}
+
+describe("Weekly frequency for hypertrophy", () => {
+  it.each(["basico", "intermedio", "avanzado", "elite"] as const)(
+    "%s trains every major muscle on at least two days per week",
+    (level) => {
+      const plan = generateWorkoutPlan(level, "ganar_musculo", [], 60);
+      const trainedOnce = MAJOR_MUSCLES.filter(
+        (m) => daysTraining(plan, m) < 2,
+      );
+      expect(trainedOnce).toEqual([]);
+    },
+  );
+
+  it.each([
+    "principiante",
+    "basico",
+    "intermedio",
+    "avanzado",
+    "elite",
+  ] as const)(
+    "%s gives every muscle group of a day an exercise even in a short session",
+    (level) => {
+      // 30 min = 3 exercise slots; a day with 3 groups must not spend two on the first group.
+      const plan = generateWorkoutPlan(level, "ganar_musculo", [], 30);
+      for (const day of plan.filter((d) => !d.restDay)) {
+        const covered = day.muscleGroups.filter((m) => {
+          const ids = new Set((EXERCISES_BY_MUSCLE[m] ?? []).map((e) => e.id));
+          return day.exercises.some((ex) => ids.has(ex.exerciseId));
+        });
+        expect({ day: day.name, covered }).toEqual({
+          day: day.name,
+          covered: day.muscleGroups.slice(0, day.exercises.length),
+        });
+      }
+    },
+  );
+
+  it.each(["principiante", "basico", "intermedio", "avanzado", "elite"] as const)(
+    "%s never repeats an exercise within the same day",
+    (level) => {
+      for (const day of generateWorkoutPlan(level, "ganar_musculo", [], 90)) {
+        const ids = day.exercises.map((e) => e.exerciseId);
+        expect({ day: day.name, ids }).toEqual({ day: day.name, ids: [...new Set(ids)] });
+      }
+    },
+  );
+
+  it("keeps two exercises per group, grouped in template order, when the session has room", () => {
+    const plan = generateWorkoutPlan("elite", "ganar_musculo", [], 90);
+    expect(plan[0].name).toBe("Día 1 - Push");
+    expect(plan[0].exercises.map((e) => e.exerciseId)).toEqual([
+      "press_banca",
+      "press_inclinado",
+      "press_militar",
+      "elevaciones_laterales",
+      "extension_tricep",
+      "tricep_fondos",
+    ]);
+  });
+});
 
 describe("Workout Plan Generator", () => {
   describe("generateWorkoutPlan", () => {

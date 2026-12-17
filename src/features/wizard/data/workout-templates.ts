@@ -57,28 +57,29 @@ const WORKOUT_SPLITS = {
   3: [
     { name: "Día A - Cuerpo Completo", muscleGroups: ["piernas", "pecho", "espalda", "core"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
-    { name: "Día B - Cuerpo Completo", muscleGroups: ["piernas", "hombros", "brazos", "core"] },
+    { name: "Día B - Cuerpo Completo", muscleGroups: ["piernas", "hombros", "biceps", "triceps", "core"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
     { name: "Día C - Cuerpo Completo", muscleGroups: ["piernas", "pecho", "espalda", "cardio"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
     { name: "Descanso", muscleGroups: [], restDay: true },
   ],
+  // 4 and 5 days: every major muscle twice a week (best evidence for hypertrophy).
   4: [
-    { name: "Día 1 - Tren Superior", muscleGroups: ["pecho", "espalda", "hombros"] },
-    { name: "Día 2 - Tren Inferior", muscleGroups: ["piernas", "gluteos", "core"] },
+    { name: "Día 1 - Tren Superior A", muscleGroups: ["pecho", "espalda", "hombros", "biceps", "triceps"] },
+    { name: "Día 2 - Tren Inferior A", muscleGroups: ["cuadriceps", "femoral", "gluteos", "core"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
-    { name: "Día 3 - Push", muscleGroups: ["pecho", "hombros", "triceps"] },
-    { name: "Día 4 - Pull", muscleGroups: ["espalda", "biceps", "core"] },
+    { name: "Día 3 - Tren Superior B", muscleGroups: ["espalda", "pecho", "hombros", "triceps", "biceps"] },
+    { name: "Día 4 - Tren Inferior B", muscleGroups: ["femoral", "cuadriceps", "gluteos", "pantorrillas"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
     { name: "Descanso", muscleGroups: [], restDay: true },
   ],
   5: [
-    { name: "Día 1 - Pecho", muscleGroups: ["pecho", "triceps"] },
-    { name: "Día 2 - Espalda", muscleGroups: ["espalda", "biceps"] },
-    { name: "Día 3 - Piernas", muscleGroups: ["cuadriceps", "femoral", "gluteos"] },
-    { name: "Día 4 - Hombros", muscleGroups: ["hombros", "trapecios", "core"] },
-    { name: "Día 5 - Brazos + Core", muscleGroups: ["biceps", "triceps", "core"] },
+    { name: "Día 1 - Tren Superior", muscleGroups: ["pecho", "espalda", "hombros", "biceps", "triceps"] },
+    { name: "Día 2 - Tren Inferior", muscleGroups: ["cuadriceps", "femoral", "gluteos", "pantorrillas"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
+    { name: "Día 3 - Empuje", muscleGroups: ["pecho", "hombros", "triceps"] },
+    { name: "Día 4 - Tirón", muscleGroups: ["espalda", "biceps", "trapecios"] },
+    { name: "Día 5 - Piernas", muscleGroups: ["femoral", "cuadriceps", "gluteos", "core"] },
     { name: "Descanso", muscleGroups: [], restDay: true },
   ],
   6: [
@@ -93,7 +94,7 @@ const WORKOUT_SPLITS = {
 };
 
 // Ejercicios por grupo muscular - IDs must match exercises.ts
-const EXERCISES_BY_MUSCLE: Record<string, { id: string; baseSets: number; baseReps: string }[]> = {
+export const EXERCISES_BY_MUSCLE: Record<string, { id: string; baseSets: number; baseReps: string }[]> = {
   pecho: [
     { id: "press_banca", baseSets: 4, baseReps: "8-12" },
     { id: "press_inclinado", baseSets: 3, baseReps: "10-12" },
@@ -152,7 +153,6 @@ const EXERCISES_BY_MUSCLE: Record<string, { id: string; baseSets: number; baseRe
   ],
   pantorrillas: [
     { id: "elevacion_talones", baseSets: 4, baseReps: "15-20" },
-    { id: "elevacion_talones", baseSets: 3, baseReps: "15-20" },
   ],
   cardio: [
     { id: "burpees", baseSets: 3, baseReps: "10-15" },
@@ -199,18 +199,27 @@ export function generateWorkoutPlan(
     const exercises: WorkoutExercise[] = [];
     const targetExercisesPerDay = Math.floor(durationMinutes / 8); // ~8 min por ejercicio
 
-    for (const muscle of dayTemplate.muscleGroups) {
-      const muscleExercises = EXERCISES_BY_MUSCLE[muscle] || [];
-      const availableExercises = muscleExercises.filter(
-        (ex) => selectedExerciseIds.length === 0 || selectedExerciseIds.includes(ex.id)
-      );
+    // Up to 2 exercises per group. Slots go round-robin (every group gets its
+    // first exercise before any gets a second) so a short session still covers
+    // every group; the result stays grouped by muscle in template order.
+    const candidates = dayTemplate.muscleGroups.map((muscle) =>
+      (EXERCISES_BY_MUSCLE[muscle] || [])
+        .filter((ex) => selectedExerciseIds.length === 0 || selectedExerciseIds.includes(ex.id))
+        .slice(0, 2)
+    );
+    const taken = candidates.map(() => 0);
+    let slots = targetExercisesPerDay;
+    for (let round = 0; round < 2 && slots > 0; round++) {
+      candidates.forEach((list, g) => {
+        if (slots > 0 && list.length > round) {
+          taken[g]++;
+          slots--;
+        }
+      });
+    }
 
-      // Tomar 1-2 ejercicios por grupo muscular
-      const exercisesToAdd = availableExercises.slice(0, 2);
-
-      for (const ex of exercisesToAdd) {
-        if (exercises.length >= targetExercisesPerDay) break;
-
+    for (const [g, list] of candidates.entries()) {
+      for (const ex of list.slice(0, taken[g])) {
         const adjustedSets = Math.max(
           2,
           Math.round(ex.baseSets * config.setsMultiplier + goalAdjust.setsAdjust)

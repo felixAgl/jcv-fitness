@@ -1,11 +1,18 @@
 "use client";
 
+import { formatSessionDate, localDateKey } from "../services/streak";
 import { useMemo, useRef, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { track } from "@/features/shared/analytics/track";
 import { prefersReducedMotion } from "@/features/shared/utils/reduced-motion";
-import { getLastSessionFor, type PRResult } from "../services/workout-log";
-import type { LoggedSet } from "../types";
+import {
+  getLastSessionFor,
+  nextSetType,
+  resolveSetValues,
+  type PRResult,
+  type SetDraft,
+} from "../services/workout-log";
+import type { LoggedSet, SetType } from "../types";
 
 interface ExerciseLogSectionProps {
   exerciseId: string;
@@ -16,6 +23,8 @@ interface ExerciseLogSectionProps {
   /** Optimistic log + PR detection, provided by useWorkoutLog. */
   onLogSet: (set: LoggedSet) => PRResult;
   gymMode: boolean;
+  /** Start with the set table open (the exercise the user is on). */
+  defaultOpen?: boolean;
 }
 
 /** How long the inline PR celebration stays visible. */
@@ -35,9 +44,11 @@ function formatKg(weightKg: number): string {
 }
 
 /**
- * Expandable "Registrar" section on each rutina exercise card: one row per
- * planned set with reps + peso inputs and one-tap save (optimistic; persist is
- * debounced upstream in useWorkoutLog). Placeholders show the previous
+ * Expandable "Registrar" section on each rutina exercise card: a per-set table
+ * (SERIE | KG | REPS | RIR), one row per planned set, a per-set check that logs
+ * the row and a "Marcar todo" action for the remaining sets (optimistic;
+ * persist is debounced upstream in useWorkoutLog). The serie cell toggles the
+ * set type normal -> drop (D) -> fail (F). Placeholders show the previous
  * session ("ultima vez: 10 x 40kg"). A new PR triggers an inline Bebas-cyan
  * celebration with a small particle burst (TrackingCalendar pattern) and a
  * pr_detected analytics beacon.
@@ -48,15 +59,16 @@ export function ExerciseLogSection({
   log,
   onLogSet,
   gymMode,
+  defaultOpen = false,
 }: ExerciseLogSectionProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [pr, setPr] = useState<PRResult | null>(null);
   const prTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Draft input values keyed by setIndex, kept as strings for free typing.
-  const [drafts, setDrafts] = useState<Record<number, { reps: string; weight: string }>>({});
+  const [drafts, setDrafts] = useState<Record<number, SetDraft>>({});
   const [savedFlash, setSavedFlash] = useState<number | null>(null);
 
-  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const today = useMemo(() => localDateKey(), []);
 
   const todaySets = useMemo(() => {
     const byIndex = new Map<number, LoggedSet>();
@@ -81,45 +93,73 @@ export function ExerciseLogSection({
     );
   };
 
-  const draftFor = (setIndex: number) => drafts[setIndex] ?? { reps: "", weight: "" };
+  const draftFor = (setIndex: number): SetDraft =>
+    drafts[setIndex] ?? { reps: "", weight: "", rir: "" };
 
-  const updateDraft = (setIndex: number, field: "reps" | "weight", value: string) => {
+  const updateDraft = (setIndex: number, field: "reps" | "weight" | "rir", value: string) => {
     setDrafts((current) => ({
       ...current,
       [setIndex]: { ...draftFor(setIndex), [field]: value },
     }));
   };
 
-  const handleSave = (setIndex: number) => {
-    const draft = draftFor(setIndex);
-    const saved = todaySets.get(setIndex);
-    const reps = draft.reps !== "" ? Number.parseInt(draft.reps, 10) : saved?.reps;
-    const weightKg =
-      draft.weight !== "" ? Number.parseFloat(draft.weight.replace(",", ".")) : saved?.weightKg;
+  const effectiveType = (setIndex: number): SetType =>
+    drafts[setIndex]?.setType ?? todaySets.get(setIndex)?.setType ?? "normal";
 
-    if (
-      reps === undefined || weightKg === undefined ||
-      !Number.isFinite(reps) || !Number.isFinite(weightKg) ||
-      reps <= 0 || weightKg < 0
-    ) {
-      return;
-    }
+  const cycleType = (setIndex: number) => {
+    const next = nextSetType(effectiveType(setIndex));
+    setDrafts((current) => ({
+      ...current,
+      [setIndex]: { ...draftFor(setIndex), setType: next },
+    }));
+  };
 
-    const result = onLogSet({ date: today, exerciseId, setIndex, reps, weightKg });
-
-    setSavedFlash(setIndex);
-    setTimeout(() => setSavedFlash((current) => (current === setIndex ? null : current)), 1200);
-
-    if (result.isPR) {
-      track("pr_detected", weightKg, exerciseId);
-      if (prTimer.current) clearTimeout(prTimer.current);
-      setPr(result);
-      prTimer.current = setTimeout(() => setPr(null), PR_CELEBRATION_MS);
-      if (!prefersReducedMotion() && typeof navigator !== "undefined" && "vibrate" in navigator) {
-        navigator.vibrate([40, 60, 40]);
-      }
+  const showPR = (result: PRResult, exerciseWeight: number) => {
+    track("pr_detected", exerciseWeight, exerciseId);
+    if (prTimer.current) clearTimeout(prTimer.current);
+    setPr(result);
+    prTimer.current = setTimeout(() => setPr(null), PR_CELEBRATION_MS);
+    if (!prefersReducedMotion() && typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate([40, 60, 40]);
     }
   };
+
+  /** Log one row; `fallback` lets "Marcar todo" reuse another set's values. */
+  const logRow = (setIndex: number, fallback?: LoggedSet): PRResult | null => {
+    const values = resolveSetValues(
+      { ...draftFor(setIndex), setType: effectiveType(setIndex) },
+      todaySets.get(setIndex),
+      fallback
+    );
+    if (!values) return null;
+    return onLogSet({ date: today, exerciseId, setIndex, ...values });
+  };
+
+  const flashSaved = (setIndex: number) => {
+    setSavedFlash(setIndex);
+    setTimeout(() => setSavedFlash((current) => (current === setIndex ? null : current)), 1200);
+  };
+
+  const handleSave = (setIndex: number) => {
+    const result = logRow(setIndex);
+    if (!result) return;
+    flashSaved(setIndex);
+    if (result.isPR) showPR(result, result.weightKg);
+  };
+
+  const handleMarkAll = () => {
+    let best: PRResult | null = null;
+    // First session of an exercise has no history: repeat today's last logged set.
+    const lastToday = [...todaySets.values()].sort((x, y) => y.setIndex - x.setIndex)[0];
+    for (let setIndex = 0; setIndex < setsCount; setIndex++) {
+      if (todaySets.has(setIndex)) continue;
+      const result = logRow(setIndex, lastSetFor(setIndex) ?? lastToday);
+      if (result?.isPR && (!best || result.weightKg > best.weightKg)) best = result;
+    }
+    if (best) showPR(best, best.weightKg);
+  };
+
+  const remainingCount = setsCount - todaySets.size;
 
   // 56px targets in gym mode (min-h-14), regular 44px otherwise.
   const controlHeight = gymMode ? "min-h-14 text-lg" : "min-h-11 text-sm";
@@ -173,24 +213,55 @@ export function ExerciseLogSection({
             </div>
           )}
 
+          {/* Table header */}
+          <div
+            className="flex items-center gap-2 px-2 text-[10px] font-semibold tracking-widest text-gray-500"
+            aria-hidden="true"
+          >
+            <span className={`shrink-0 text-center ${gymMode ? "w-10" : "w-8"}`}>SERIE</span>
+            <span className="flex-1 grow-[2] text-center">KG</span>
+            <span className="flex-1 text-center">REPS</span>
+            <span className="flex-1 text-center">RIR</span>
+            <span className={`shrink-0 ${gymMode ? "w-14" : "w-11"}`} />
+          </div>
+
           {Array.from({ length: setsCount }, (_, setIndex) => {
             const saved = todaySets.get(setIndex);
             const last = lastSetFor(setIndex);
             const draft = draftFor(setIndex);
+            const type = effectiveType(setIndex);
+            // 16px text: iOS Safari zooms the page on focus below that, and it still fits "12.5" in a narrow column.
+            const inputClass = `w-0 flex-1 rounded-lg bg-black/40 border border-gray-700 px-1 text-white text-center placeholder:text-gray-600 placeholder:text-xs focus:border-accent-cyan focus:outline-none ${gymMode ? "min-h-14" : "min-h-11"} text-base`;
             return (
               <div
                 key={setIndex}
+                data-testid={`set-row-${setIndex}`}
                 className={`flex items-center gap-2 rounded-xl p-2 ${
                   saved ? "bg-accent-cyan/5 ring-1 ring-accent-cyan/30" : "bg-white/5 ring-1 ring-white/10"
                 }`}
               >
-                <span
-                  className={`font-display text-accent-cyan shrink-0 text-center ${
-                    gymMode ? "text-2xl w-8" : "text-lg w-6"
+                <button
+                  type="button"
+                  onClick={() => cycleType(setIndex)}
+                  aria-label={`Tipo serie ${setIndex + 1}: ${
+                    type === "drop" ? "drop" : type === "fail" ? "fallo" : "normal"
                   }`}
+                  className={`font-display shrink-0 text-center rounded-lg ${controlHeight} ${
+                    gymMode ? "w-10 text-2xl" : "w-8 text-lg"
+                  } ${type === "normal" ? "text-accent-cyan" : "bg-accent-cyan/20 text-accent-cyan ring-1 ring-accent-cyan/50"}`}
                 >
-                  {setIndex + 1}
-                </span>
+                  {type === "drop" ? "D" : type === "fail" ? "F" : setIndex + 1}
+                </button>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`Peso serie ${setIndex + 1}`}
+                  placeholder={saved ? formatKg(saved.weightKg) : last ? formatKg(last.weightKg) : "kg"}
+                  value={draft.weight}
+                  onChange={(e) => updateDraft(setIndex, "weight", e.target.value)}
+                  // Wider than reps/RIR: weights like "112.5" are the longest value in the row.
+                  className={`${inputClass} grow-[2]`}
+                />
                 <input
                   type="text"
                   inputMode="numeric"
@@ -199,23 +270,28 @@ export function ExerciseLogSection({
                   placeholder={saved ? String(saved.reps) : last ? String(last.reps) : "reps"}
                   value={draft.reps}
                   onChange={(e) => updateDraft(setIndex, "reps", e.target.value)}
-                  className={`w-0 flex-1 rounded-lg bg-black/40 border border-gray-700 px-3 text-white text-center placeholder:text-gray-600 focus:border-accent-cyan focus:outline-none ${controlHeight}`}
+                  className={inputClass}
                 />
-                <span className="text-gray-500 text-xs shrink-0">×</span>
                 <input
                   type="text"
-                  inputMode="decimal"
-                  aria-label={`Peso serie ${setIndex + 1}`}
-                  placeholder={saved ? formatKg(saved.weightKg) : last ? formatKg(last.weightKg) : "kg"}
-                  value={draft.weight}
-                  onChange={(e) => updateDraft(setIndex, "weight", e.target.value)}
-                  className={`w-0 flex-1 rounded-lg bg-black/40 border border-gray-700 px-3 text-white text-center placeholder:text-gray-600 focus:border-accent-cyan focus:outline-none ${controlHeight}`}
+                  inputMode="numeric"
+                  pattern="[0-5]"
+                  maxLength={1}
+                  aria-label={`RIR serie ${setIndex + 1}`}
+                  placeholder={
+                    saved?.rir !== undefined ? String(saved.rir) : last?.rir !== undefined ? String(last.rir) : "RIR"
+                  }
+                  value={draft.rir}
+                  onChange={(e) => updateDraft(setIndex, "rir", e.target.value)}
+                  className={inputClass}
                 />
                 <button
                   type="button"
                   onClick={() => handleSave(setIndex)}
                   aria-label={`Guardar serie ${setIndex + 1}`}
-                  className={`shrink-0 rounded-lg font-bold px-4 transition-all ${controlHeight} ${
+                  className={`shrink-0 rounded-lg font-bold transition-all ${controlHeight} ${
+                    gymMode ? "w-14" : "w-11"
+                  } ${
                     savedFlash === setIndex
                       ? "bg-accent-success text-black"
                       : saved
@@ -223,17 +299,30 @@ export function ExerciseLogSection({
                         : "bg-accent-cyan text-black hover:shadow-lg hover:shadow-accent-cyan/40"
                   }`}
                 >
-                  {savedFlash === setIndex ? "✓" : "OK"}
+                  ✓
                 </button>
               </div>
             );
           })}
 
+          {remainingCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAll}
+              className={`w-full rounded-lg font-semibold bg-white/5 text-accent-cyan ring-1 ring-accent-cyan/40 hover:bg-accent-cyan/10 transition-all ${controlHeight}`}
+            >
+              Marcar todo
+            </button>
+          )}
+
           {lastSession && (
             <p className="text-xs text-gray-500">
-              Ultima vez ({lastSession.date}):{" "}
+              Última vez ({formatSessionDate(lastSession.date)}):{" "}
               {lastSession.sets
-                .map((entry) => `${entry.reps} x ${formatKg(entry.weightKg)}`)
+                .map(
+                  (entry) =>
+                    `${entry.reps} x ${formatKg(entry.weightKg)}${entry.rir !== undefined ? ` @${entry.rir}` : ""}`
+                )
                 .join(" · ")}
             </p>
           )}

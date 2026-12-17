@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { progressService, initializePlanProgress } from "../services/progress-service";
-import { computeStreak } from "../services/streak";
+import { computeStreak, localDateKey } from "../services/streak";
 import { prefersReducedMotion } from "@/features/shared/utils/reduced-motion";
 import { ProgressPhotosSection } from "./ProgressPhotosSection";
 import type { PlanProgress, DayProgress, PlanDataWithProgress } from "../types";
@@ -96,7 +96,7 @@ export function TrackingCalendar({
     };
   }, []);
 
-  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const today = useMemo(() => localDateKey(), []);
 
   // Initialize progress on mount
   useEffect(() => {

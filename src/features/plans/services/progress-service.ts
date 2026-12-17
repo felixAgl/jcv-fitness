@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
-import type { DayProgress, PlanProgress, WeekProgress, PlanDataWithProgress } from "../types";
+import { localDateKey } from "./streak";
+import type { DayProgress, LoggedSet, PlanProgress, WeekProgress, PlanDataWithProgress } from "../types";
 
 // Calculate weeks based on plan duration
 function getDurationWeeks(duration: string | null): number {
@@ -14,6 +15,45 @@ function getDurationWeeks(duration: string | null): number {
     "3_meses": 12,
   };
   return durationMap[duration || "1_mes"] || 4;
+}
+
+/**
+ * Resolve today's workout day from the weekly template plus today's progress
+ * entry. Uses the same Monday-first weekday mapping as the rutina tab and
+ * TrackingCalendar (index 0 = Monday, 6 = Sunday). Pure and read-only.
+ */
+export function getTodayWorkout<T>(
+  workoutPlan: T[],
+  progress: PlanProgress | undefined,
+  today: string = localDateKey()
+): { dayIndex: number; day: T | null; dayProgress: DayProgress | null } {
+  const jsDay = new Date(today + "T12:00:00").getDay();
+  const dayIndex = jsDay === 0 ? 6 : jsDay - 1;
+  let dayProgress: DayProgress | null = null;
+  for (const week of progress?.weeks ?? []) {
+    if (week.days[today]) {
+      dayProgress = week.days[today];
+      break;
+    }
+  }
+  return { dayIndex, day: workoutPlan[dayIndex] ?? null, dayProgress };
+}
+
+/**
+ * Ids of the day's exercises that have at least one set logged on `date`.
+ * Drives the "X de Y ejercicios" progress line and `exercisesCompleted`.
+ * Keeps the order of `dayExercises`; ignores other dates and other exercises.
+ */
+export function getLoggedExerciseIds(
+  dayExercises: { exerciseId: string }[],
+  log: LoggedSet[] | undefined,
+  date: string
+): string[] {
+  const loggedToday = new Set<string>();
+  for (const entry of log ?? []) {
+    if (entry.date === date) loggedToday.add(entry.exerciseId);
+  }
+  return dayExercises.map((e) => e.exerciseId).filter((id) => loggedToday.has(id));
 }
 
 // Initialize progress structure for a plan
@@ -37,7 +77,7 @@ export function initializePlanProgress(
     for (let d = 0; d < 7; d++) {
       const dayDate = new Date(weekStart);
       dayDate.setDate(dayDate.getDate() + d);
-      const dateKey = dayDate.toISOString().split("T")[0];
+      const dateKey = localDateKey(dayDate);
 
       days[dateKey] = {
         date: dateKey,
@@ -48,8 +88,8 @@ export function initializePlanProgress(
 
     weeks.push({
       weekNumber: i + 1,
-      startDate: weekStart.toISOString().split("T")[0],
-      endDate: weekEnd.toISOString().split("T")[0],
+      startDate: localDateKey(weekStart),
+      endDate: localDateKey(weekEnd),
       days,
     });
   }
@@ -98,7 +138,7 @@ function recalculateStats(progress: PlanProgress, workoutDaysPerWeek: number): P
   }
 
   // Current streak (from today backwards)
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateKey();
   currentStreak = 0;
   for (let i = allDays.length - 1; i >= 0; i--) {
     if (allDays[i].date > today) continue;
@@ -123,7 +163,7 @@ function recalculateStats(progress: PlanProgress, workoutDaysPerWeek: number): P
 
 // Get current week number based on date
 function getCurrentWeekNumber(progress: PlanProgress): number {
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateKey();
 
   for (const week of progress.weeks) {
     if (today >= week.startDate && today <= week.endDate) {
