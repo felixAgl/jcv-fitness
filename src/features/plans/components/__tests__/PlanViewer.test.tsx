@@ -236,12 +236,14 @@ describe("PlanViewer", () => {
       expect(screen.getByText("30 días")).toBeInTheDocument();
     });
 
-    it("should navigate back when back button clicked", async () => {
+    // router.back() is a no-op when the plan is the first page in history
+    // (installed app, magic link, new tab), so "Volver" must be a real link.
+    it("links Volver to the dashboard even with no browser history", () => {
       render(<PlanViewer plan={createMockPlan()} />);
 
-      await user.click(screen.getByText("Volver"));
+      const back = screen.getByRole("link", { name: /volver/i });
 
-      expect(mockBack).toHaveBeenCalled();
+      expect(back).toHaveAttribute("href", "/dashboard");
     });
   });
 

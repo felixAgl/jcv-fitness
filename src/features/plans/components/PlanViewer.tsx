@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Dumbbell, Moon, WifiOff } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useSubscription } from "@/features/subscription";
@@ -50,7 +49,6 @@ type NavigatorWithWakeLock = Navigator & {
 };
 
 export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = false }: PlanViewerProps) {
-  const router = useRouter();
   const { user, profile } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>(initialTab || "resumen");
   const [selectedWorkoutDay, setSelectedWorkoutDay] = useState(0);
@@ -280,16 +278,16 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
         <div className="flex items-center justify-between mb-8">
           <div>
             {!isPreview && (
-              <button
-                type="button"
-                onClick={() => router.back()}
+              // Fixed target: history.back() is a no-op when the plan is the first page (PWA, magic link).
+              <Link
+                href="/dashboard"
                 className="text-gray-500 hover:text-white text-sm mb-2 inline-flex items-center gap-1 transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
                 Volver
-              </button>
+              </Link>
             )}
             <h1 className="text-2xl md:text-3xl font-bold text-white">
               {isPreview
