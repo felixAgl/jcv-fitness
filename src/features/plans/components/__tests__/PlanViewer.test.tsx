@@ -452,7 +452,30 @@ describe("PlanViewer", () => {
   });
 
   describe("Reto nutrition guide (Plan definición muscular)", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("opens week 2 from Dec 24 with its own portions and meal 5", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-26T10:00:00-05:00"));
+      render(<PlanViewer plan={createMockPlan({ planData: RETO_PLAN_DATA })} />);
+
+      await user.click(screen.getByText("Plan Alimenticio"));
+
+      expect(screen.getByRole("tab", { name: "Semana 2" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("rowheader", { name: "PECHUGA DE POLLO" }).nextElementSibling).toHaveTextContent("135g");
+      expect(screen.getByRole("rowheader", { name: "QUINOA" })).toBeInTheDocument();
+      expect(screen.getByText("P + G + V")).toBeInTheDocument();
+      expect(screen.getByText(/vinagre de sidra de manzana/i)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Semana 1" }));
+      expect(screen.getByRole("rowheader", { name: "PECHUGA DE POLLO" }).nextElementSibling).toHaveTextContent("125g");
+    });
+
     it("shows the trainer's nutrition guide instead of a generated meal plan", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-18T10:00:00-05:00"));
       mockUseAuth.mockReturnValue({
         user: { id: "user-123" },
         profile: createMockProfile({ has_active_subscription: true, full_name: "Carlos Pérez" }),
