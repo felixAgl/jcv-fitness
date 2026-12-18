@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dumbbell, Moon, WifiOff } from "lucide-react";
 import { useAuth } from "@/features/auth";
+import { useSubscription } from "@/features/subscription";
+import { getRetoHowTo } from "@/features/reto/retoInstructions";
 import { InstallPill } from "@/features/shared/pwa";
 import { exercises } from "@/features/wizard/data/exercises";
 import { foods } from "@/features/wizard/data/foods";
@@ -20,6 +22,7 @@ import { WorkoutFinishBar } from "./WorkoutFinishBar";
 import { getTodayWorkout, getLoggedExerciseIds, progressService } from "../services/progress-service";
 import { localDateKey } from "../services/streak";
 import { useWorkoutLog } from "../hooks/useWorkoutLog";
+import { accessDaysRemaining } from "../utils/access-days";
 import type { UserPlan, PlanDataWithProgress, PlanProgress } from "../types";
 
 type TabType = "resumen" | "rutina" | "alimentacion" | "calendario";
@@ -119,6 +122,14 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
 
   const planData = plan.planData;
   const hasSubscription = profile?.has_active_subscription ?? false;
+
+  // Days the user can still train: a paid plan row expires in 1 year, but
+  // access ends with the subscription paying for it (Reto 60: 2 months), as
+  // in PlanStatusCard. Without a subscription the plan's own expiry applies.
+  const { subscription } = useSubscription();
+  const daysLeft = subscription?.end_date
+    ? accessDaysRemaining(new Date(plan.expiresAt), new Date(subscription.end_date))
+    : plan.daysRemaining;
 
   // Workout logging (idea #10): optimistic per-set logging with PR detection.
   // Disabled in preview mode (no real plan row to persist into).
@@ -292,7 +303,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
             <div className="text-right">
               <div className="text-sm text-gray-500">Tiempo restante</div>
               <div className="font-display text-2xl tracking-wide text-accent-cyan">
-                {plan.daysRemaining} días
+                {daysLeft} días
               </div>
             </div>
           )}
@@ -315,13 +326,13 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
         {!isPreview && <InstallPill />}
 
         {/* Status Banner */}
-        {!isPreview && !plan.isExpired && plan.daysRemaining <= 7 && (
+        {!isPreview && !plan.isExpired && daysLeft <= 7 && (
           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-6 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <svg className="w-6 h-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span className="text-yellow-200">Tu plan vence en {plan.daysRemaining} días</span>
+              <span className="text-yellow-200">Tu plan vence en {daysLeft} días</span>
             </div>
             <Link
               href="/pricing"
@@ -332,8 +343,8 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
           </div>
         )}
 
-        {/* Fase 2 renewal preview: day 32+ (daysRemaining <= 8) or expired */}
-        {!isPreview && (plan.isExpired || plan.daysRemaining <= 8) && (
+        {/* Fase 2 renewal preview: day 32+ (daysLeft <= 8) or expired */}
+        {!isPreview && (plan.isExpired || daysLeft <= 8) && (
           <Phase2Card planData={planData} />
         )}
 
@@ -669,6 +680,8 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                   emoji={exerciseDetails?.emoji}
                                   name={exerciseName}
                                   workoutLog={workoutLog}
+                                  howToSteps={customWorkout ? getRetoHowTo(exercise.exerciseId) : undefined}
+                                  notes={customWorkout ? exercise.notes : undefined}
                                 />
                                 <div className="flex-1 min-w-0">
                                   <h4 className={`font-semibold text-white ${gymMode ? "text-2xl leading-tight" : ""}`}>
@@ -874,7 +887,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
               planData={calendarPlanData}
               workoutPlan={workoutPlan}
               planStartDate={plan.createdAt}
-              daysRemaining={plan.daysRemaining}
+              daysRemaining={daysLeft}
               userId={user?.id}
             />
           )}

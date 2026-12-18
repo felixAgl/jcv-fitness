@@ -15,6 +15,10 @@ interface ExerciseMediaThumbProps {
   name?: string;
   /** Optional workout log, forwarded to the modal's "Fuerza" trend section. */
   workoutLog?: LoggedSet[];
+  /** Trainer routine only: "Cómo hacerlo" steps forwarded to the modal. */
+  howToSteps?: string[];
+  /** Trainer routine only: the trainer's set lines, forwarded to the modal. */
+  notes?: string;
 }
 
 type DocumentWithViewTransition = Document & {
@@ -39,7 +43,14 @@ function viewTransitionNameFor(exerciseId: string): string {
  * across the exercise list are impossible. jsdom and older browsers take the
  * plain setState path.
  */
-export function ExerciseMediaThumb({ exerciseId, emoji, name, workoutLog }: ExerciseMediaThumbProps) {
+export function ExerciseMediaThumb({
+  exerciseId,
+  emoji,
+  name,
+  workoutLog,
+  howToSteps,
+  notes,
+}: ExerciseMediaThumbProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const thumbRef = useRef<HTMLImageElement>(null);
@@ -114,6 +125,8 @@ export function ExerciseMediaThumb({ exerciseId, emoji, name, workoutLog }: Exer
           name={label}
           mediaViewTransitionName={vtName}
           workoutLog={workoutLog}
+          howToSteps={howToSteps}
+          notes={notes}
           onClose={() => toggleModal(false)}
         />
       )}

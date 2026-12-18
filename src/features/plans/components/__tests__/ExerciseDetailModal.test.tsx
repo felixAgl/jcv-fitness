@@ -14,7 +14,26 @@ vi.mock("@/features/wizard/data/exercise-media", () => ({
           mp4: "https://example.com/videos-mp4/0025-EIeI8Vf.mp4",
           poster: "https://example.com/posters/0025-EIeI8Vf.webp",
         }
-      : undefined,
+      : exerciseId === "reto-biserie-biceps"
+        ? {
+            image: "https://example.com/images/0447-6TG6x2w.jpg",
+            gif: "https://example.com/videos/0447-6TG6x2w.gif",
+            mp4: "https://example.com/videos-mp4/0447-6TG6x2w.mp4",
+            poster: "https://example.com/posters/0447-6TG6x2w.webp",
+          }
+        : undefined,
+  getExerciseMediaParts: (exerciseId: string) =>
+    exerciseId === "reto-biserie-biceps"
+      ? ["0447-6TG6x2w", "0313-slDvUAU"].map((base, i) => ({
+          label: i === 0 ? "Curl con barra zigzag" : "Martillo con mancuernas",
+          media: {
+            image: `https://example.com/images/${base}.jpg`,
+            gif: `https://example.com/videos/${base}.gif`,
+            mp4: `https://example.com/videos-mp4/${base}.mp4`,
+            poster: `https://example.com/posters/${base}.webp`,
+          },
+        }))
+      : [],
 }));
 
 const benchPress: LibraryExercise = {
@@ -178,5 +197,58 @@ describe("ExerciseDetailModal", () => {
     );
     expect(await screen.findByTestId("exercise-history")).toBeInTheDocument();
     expect(screen.getByText("Historial")).toBeInTheDocument();
+  });
+
+  describe("trainer routine (Reto 60)", () => {
+    const HOW_TO = ["Codos pegados al cuerpo.", "Sube sin balancear.", "Baja despacio."];
+    const NOTES = "4 biseries x 15 Rep\nDescansa 1 min";
+
+    it("shows a video for every movement of a biserie, in order", () => {
+      render(
+        <ExerciseDetailModal
+          exerciseId="reto-biserie-biceps"
+          name="BISERIE DE BICEPS"
+          howToSteps={HOW_TO}
+          notes={NOTES}
+          onClose={vi.fn()}
+        />
+      );
+      const videos = screen.getAllByTestId<HTMLVideoElement>("exercise-video");
+      expect(videos.map((v) => v.getAttribute("src"))).toEqual([
+        "https://example.com/videos-mp4/0447-6TG6x2w.mp4",
+        "https://example.com/videos-mp4/0313-slDvUAU.mp4",
+      ]);
+      expect(screen.getByText("Curl con barra zigzag")).toBeInTheDocument();
+      expect(screen.getByText("Martillo con mancuernas")).toBeInTheDocument();
+      // Dataset muscles describe only one movement: not shown for a biserie.
+      expect(loadExerciseLibraryMock).not.toHaveBeenCalled();
+      expect(screen.queryByText("Músculos trabajados")).not.toBeInTheDocument();
+    });
+
+    it("shows the Cómo hacerlo steps and the trainer notes verbatim", () => {
+      render(
+        <ExerciseDetailModal
+          exerciseId="reto-biserie-biceps"
+          name="BISERIE DE BICEPS"
+          howToSteps={HOW_TO}
+          notes={NOTES}
+          onClose={vi.fn()}
+        />
+      );
+      expect(screen.getByText("Cómo hacerlo")).toBeInTheDocument();
+      HOW_TO.forEach((step) => expect(screen.getByText(step)).toBeInTheDocument());
+      expect(screen.getByText("Indicaciones del entrenador")).toBeInTheDocument();
+      expect(screen.getByTestId("trainer-notes").textContent).toBe(NOTES);
+    });
+
+    it("prefers the Cómo hacerlo steps over the dataset steps in Spanish", async () => {
+      render(
+        <ExerciseDetailModal exerciseId="press_banca" name="Press de banca" howToSteps={HOW_TO} onClose={vi.fn()} />
+      );
+      await screen.findByText("Músculos trabajados");
+      expect(screen.getByText("Cómo hacerlo")).toBeInTheDocument();
+      expect(screen.queryByText("Instrucciones")).not.toBeInTheDocument();
+      expect(screen.queryByText("Baja la barra al pecho.")).not.toBeInTheDocument();
+    });
   });
 });

@@ -180,12 +180,114 @@ export const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
   squat_press: { image: `${MEDIA_BASE}/images/0550-yWxMvB5.jpg`, gif: `${MEDIA_BASE}/videos/0550-yWxMvB5.gif` },
 };
 
+/** Media for one dataset file basename, e.g. "0598-oHsrypV". */
+function datasetMedia(basename: string): ExerciseMedia {
+  return { image: `${MEDIA_BASE}/images/${basename}.jpg`, gif: `${MEDIA_BASE}/videos/${basename}.gif` };
+}
+
+/** One movement of a multi-movement entry (biserie, triserie, a elección). */
+interface ExerciseMediaPart {
+  label: string;
+  media: ExerciseMedia;
+}
+
+/**
+ * Reto 60 ("PLAN DE ENTRENAMIENTO V.I.P ONE") movements without a wizard
+ * catalog id. Keyed by the exerciseIds AS STORED in user_plans.plan_data
+ * (src/features/reto/retoPlan.ts): never rename them, persisted plans would
+ * lose their media. Each value is the closest dataset movement.
+ */
+const RETO_MEDIA: Record<string, ExerciseMedia> = {
+  // potty squat (bodyweight squat)
+  "reto-sentadilla-peso-corporal": datasetMedia("3119-75Bgtjy"),
+  // dumbbell sumo pull through (dumbbell sumo squat)
+  "reto-sumo": datasetMedia("2808-BmrwWzo"),
+  // lever seated hip adduction
+  "reto-aduccion-cadera-maquina": datasetMedia("0598-oHsrypV"),
+  // sled hack squat
+  "reto-sentadilla-hack-invertida": datasetMedia("0743-Qa55kX1"),
+  // captains chair straight leg raise
+  "reto-elevacion-piernas-maquina": datasetMedia("2963-weoDEpH"),
+  // lever seated row
+  "reto-remo-maquina-sentada": datasetMedia("1350-7I6LNUG"),
+  // cable underhand pulldown (close supinated grip)
+  "reto-jalon-cerrado-supino": datasetMedia("0245-xBYcQHj"),
+  // dumbbell sumo pull through (dumbbell sumo squat, done between two steps)
+  "reto-sentadilla-sumo-steps": datasetMedia("2808-BmrwWzo"),
+  // march sit (wall): the wall sit position
+  wall_sit: datasetMedia("0624-sVQCCeG"),
+  // weighted front plank (isometric abs hold)
+  "reto-isometria-abs": datasetMedia("2135-VBAWRPG"),
+  // lever hip extension v. 2
+  "reto-extension-cadera-maquina": datasetMedia("2286-OPqShYN"),
+  // lever seated hip abduction
+  "reto-abduccion-de-ca": datasetMedia("0597-CHpahtl"),
+};
+
+/**
+ * Multi-movement entries, in the order the trainer wrote them. The thumb
+ * (EXERCISE_MEDIA) shows the first movement; the detail modal shows all.
+ */
+const EXERCISE_MEDIA_PARTS: Record<string, ExerciseMediaPart[]> = {
+  "reto-biserie-biceps": [
+    { label: "Curl con barra zigzag", media: datasetMedia("0447-6TG6x2w") }, // ez barbell curl
+    { label: "Martillo con mancuernas", media: datasetMedia("0313-slDvUAU") }, // dumbbell hammer curl
+  ],
+  "reto-biserie-triceps": [
+    { label: "Extensión en polea con lazo", media: datasetMedia("0200-dU605di") }, // cable pushdown (with rope attachment)
+    { label: "Copa con mancuerna sentado", media: datasetMedia("2188-kont8Ut") }, // dumbbell seated triceps extension
+  ],
+  "reto-biserie-pecho": [
+    { label: "Banca inclinada con mancuernas", media: datasetMedia("0314-ns0SIbU") }, // dumbbell incline bench press
+    { label: "Banca plana con mancuernas", media: datasetMedia("0289-SpYC0Kp") }, // dumbbell bench press
+  ],
+  "reto-triserie-hombro": [
+    { label: "Vuelos laterales", media: datasetMedia("0334-DsgkuIt") }, // dumbbell lateral raise
+    { label: "Press militar sentado", media: datasetMedia("0405-znQUdHY") }, // dumbbell seated shoulder press
+    { label: "Posterior con mancuernas", media: datasetMedia("0380-v1qBec9") }, // dumbbell rear lateral raise
+  ],
+  "reto-biserie-rodillo-plancha": [
+    { label: "Rodillo", media: datasetMedia("0857-NAgVB3t") }, // wheel rollerout
+    { label: "Plancha", media: datasetMedia("2135-VBAWRPG") }, // weighted front plank
+  ],
+  "reto-sabado-a-eleccion": [
+    { label: "Ejemplo: sentadilla con barra", media: datasetMedia("0043-qXTaZnJ") }, // barbell full squat
+    { label: "Ejemplo: remo en máquina sentada", media: datasetMedia("1350-7I6LNUG") }, // lever seated row
+    { label: "Ejemplo: peso muerto con barra", media: datasetMedia("0032-ila4NZS") }, // barbell deadlift
+  ],
+  "reto-sabado-abdomen": [
+    { label: "Opción: elevación de piernas", media: datasetMedia("2963-weoDEpH") }, // captains chair straight leg raise
+    { label: "Opción: plancha", media: datasetMedia("2135-VBAWRPG") }, // weighted front plank
+  ],
+};
+
+Object.assign(EXERCISE_MEDIA, RETO_MEDIA);
+for (const [exerciseId, parts] of Object.entries(EXERCISE_MEDIA_PARTS)) {
+  EXERCISE_MEDIA[exerciseId] = parts[0].media;
+}
+
+function resolve(media: ExerciseMedia): ExerciseMediaResolved {
+  // mp4/poster live in sibling R2 prefixes with the same basename as the gif,
+  // so they are derived instead of duplicating them across the whole map.
+  return { ...media, ...deriveMp4Media(media.gif) };
+}
+
 export function getExerciseMedia(
   exerciseId: string
 ): ExerciseMediaResolved | undefined {
   const media = EXERCISE_MEDIA[exerciseId];
-  if (!media) return undefined;
-  // mp4/poster live in sibling R2 prefixes with the same basename as the gif,
-  // so they are derived instead of duplicating them across the whole map.
-  return { ...media, ...deriveMp4Media(media.gif) };
+  return media ? resolve(media) : undefined;
+}
+
+/**
+ * Every movement of a biserie/triserie-style entry, in order. Empty for a
+ * single-movement exercise (use getExerciseMedia).
+ */
+export function getExerciseMediaParts(
+  exerciseId: string
+): { label: string; media: ExerciseMediaResolved }[] {
+  return (EXERCISE_MEDIA_PARTS[exerciseId] ?? []).map((part) => ({
+    label: part.label,
+    media: resolve(part.media),
+  }));
 }
