@@ -165,3 +165,20 @@ describe("Pricing promises: payment methods", () => {
     expect(WORKER_SRC.toLowerCase()).toContain("wompi");
   });
 });
+
+describe("Pricing promises: legacy prices are honored only for old checkouts", () => {
+  it("grants the plan for an old price paid on a checkout created before the cutoff", async () => {
+    const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
+    expect(planForPayment({ transaction_amount: 149900, date_created: "2026-12-20T10:00:00.000-04:00" })?.type).toBe("PLAN_PREMIUM");
+  });
+  it("rejects an old price on a payment created after the cutoff, or with no date", async () => {
+    const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
+    expect(planForPayment({ transaction_amount: 149900, date_created: "2026-12-26T10:00:00.000-04:00" })).toBeNull();
+    expect(planForPayment({ transaction_amount: 49900 })).toBeNull();
+  });
+  it("always grants the plan for a current price", async () => {
+    const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
+    expect(planForPayment({ transaction_amount: 1000000, date_created: "2027-03-01T10:00:00.000-05:00" })?.type).toBe("PLAN_PRO");
+    expect(planForPayment({ transaction_amount: 123 })).toBeNull();
+  });
+});

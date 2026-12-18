@@ -92,7 +92,7 @@ export function PricingSection() {
                 <CardHeader className="text-center">
                   <CardTitle className="text-xl">{plan.name}</CardTitle>
                   <div className="mt-4">
-                    <span className="font-display text-5xl tracking-wide">{plan.priceDisplay}</span>
+                    <span className="font-display text-4xl lg:text-5xl tracking-wide whitespace-nowrap">{plan.priceDisplay}</span>
                     <span className="text-foreground/60 ml-1">{t.perMonth}</span>
                   </div>
                 </CardHeader>
