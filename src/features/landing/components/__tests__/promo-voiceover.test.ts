@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SUBSCRIPTION_PLANS } from "@/features/subscription/types";
-import { TOTAL_FRAMES, VO_LINES } from "@/remotion/promo/script";
+import { PHONE_FROM, PHONE_TO, PLANS, SCREENS, TOTAL_FRAMES, VO_LINES } from "@/remotion/promo/script";
 
 // The hero video (public/videos/promo.mp4) speaks the entry price; the
 // voiceover is rendered audio, so a catalog price change must fail here
@@ -15,6 +15,24 @@ describe("promo voiceover", () => {
   it("never states a billing period (pending owner confirmation)", () => {
     for (const line of VO_LINES) {
       expect(line.text).not.toMatch(/\bmes\b|mensual|al mes/i);
+    }
+  });
+
+  it("never states a billing period on the price cards either", () => {
+    for (const plan of PLANS) {
+      expect(`${plan.name} ${plan.line} ${plan.price}`).not.toMatch(/\bmes\b|mensual|al mes/i);
+    }
+    expect(PLANS.map((p) => p.price)).toEqual(SUBSCRIPTION_PLANS.map((p) => p.priceDisplay));
+  });
+
+  it("keeps every phone screen inside the phone window, in order", () => {
+    for (const s of SCREENS) {
+      expect(s.from).toBeGreaterThanOrEqual(PHONE_FROM);
+      expect(s.to).toBeLessThanOrEqual(PHONE_TO);
+      expect(s.to).toBeGreaterThan(s.from);
+    }
+    for (let i = 1; i < SCREENS.length; i++) {
+      expect(SCREENS[i].from).toBe(SCREENS[i - 1].to);
     }
   });
 

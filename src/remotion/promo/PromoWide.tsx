@@ -1,24 +1,27 @@
 import { AbsoluteFill, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CAPTIONS, COLORS, CTA_FROM, PLANS, PRICE_FROM, PRICE_TO, SHOTS, SITE } from "./script";
+import { CAPTIONS, COLORS, CTA_FROM, PLANS, PRICE_FROM, PRICE_TO, SITE } from "./script";
 import {
   BODY,
-  Backdrop,
   DISPLAY,
-  Inset,
+  Grain,
+  PdfCard,
+  Phone,
+  PhotoTrack,
   PopLines,
   SubLine,
   Voiceover,
   fitSize,
   useFonts,
-  useInsetShow,
+  usePhoneShow,
 } from "./parts";
 
-// Type leads across the left two thirds; the footage is a framed card set
-// into the lower-right corner over a blurred, dimmed copy of itself.
-const PANEL_X = 1180;
+// Type leads on the left; the right half holds Juan Camilo's photo (a tall
+// panel that fades into the dark) or the app in a phone.
+const PANEL_X = 1080;
 const PAD = 110;
 const TEXT_W = PANEL_X - PAD * 2;
-const INSET = { x: 1920 - 120 - 500, y: 1080 - 100 - 700, w: 500, h: 700 };
+const PHOTO_X = 860;
+const PHONE = { x: 1460, y: 80, height: 920 };
 
 function WideCaption({ lines, sub, instant }: { lines: string[]; sub?: string; instant: boolean }) {
   const size = fitSize(lines, TEXT_W, 176);
@@ -84,7 +87,7 @@ function PriceRow({ index }: { index: number }) {
           {plan.price}
         </div>
         <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 20, color: COLORS.muted, marginTop: 6 }}>
-          COP/mes
+          COP
         </div>
       </div>
     </div>
@@ -152,23 +155,38 @@ function Wordmark() {
 export function PromoWide() {
   useFonts();
   const frame = useCurrentFrame();
-  const show = useInsetShow();
+  const phone = usePhoneShow();
+  const prices = frame >= PRICE_FROM && frame < CTA_FROM;
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
       <Voiceover />
-      <Backdrop shots={SHOTS} frameWidth={1920} frameHeight={1080} />
-      {/* Dark under the type, the backdrop breathing through on the right. */}
       <AbsoluteFill
         style={{
-          background: `linear-gradient(90deg, rgba(10,10,10,0.88) 0%, rgba(10,10,10,0.78) 45%, rgba(10,10,10,0.45) 100%)`,
+          background: "radial-gradient(ellipse at 76% 50%, rgba(34,211,238,0.07) 0%, rgba(10,10,10,0) 55%)",
         }}
       />
+      {/* Photo panel on the right, fading into the type side. */}
+      <div
+        style={{
+          position: "absolute",
+          left: prices ? 0 : PHOTO_X,
+          top: 0,
+          width: prices ? 1920 : 1920 - PHOTO_X,
+          height: 1080,
+          WebkitMaskImage: prices ? undefined : "linear-gradient(90deg, transparent 0%, #000 38%)",
+          maskImage: prices ? undefined : "linear-gradient(90deg, transparent 0%, #000 38%)",
+        }}
+      >
+        <PhotoTrack w={prices ? 1920 : 1920 - PHOTO_X} h={1080} faceTarget={(p) => p.faceY * 0.75} />
+      </div>
       <AbsoluteFill
         style={{
-          background: "radial-gradient(ellipse at 20% 55%, rgba(34,211,238,0.06) 0%, rgba(10,10,10,0) 60%)",
+          background: `linear-gradient(90deg, rgba(10,10,10,${prices ? 0.85 : 0.6}) 0%, rgba(10,10,10,0.25) 55%, rgba(10,10,10,0) 100%)`,
         }}
       />
-      <Inset shots={SHOTS} {...INSET} show={show} />
+      <Phone {...PHONE} show={phone} />
+      <PdfCard x={1640} y={520} size={210} />
+      <Grain />
       <Wordmark />
       {frame < CTA_FROM ? (
         <div

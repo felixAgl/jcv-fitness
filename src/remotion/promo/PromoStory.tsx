@@ -1,16 +1,18 @@
 import { AbsoluteFill, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CAPTIONS, COLORS, CTA_FROM, PLANS, PRICE_FROM, PRICE_TO, SHOTS, SITE } from "./script";
+import { CAPTIONS, COLORS, CTA_FROM, PLANS, PRICE_FROM, PRICE_TO, SITE } from "./script";
 import {
   BODY,
-  Backdrop,
   DISPLAY,
-  Inset,
+  Grain,
+  PdfCard,
+  Phone,
+  PhotoTrack,
   PopLines,
   SubLine,
   Voiceover,
   fitSize,
   useFonts,
-  useInsetShow,
+  usePhoneShow,
 } from "./parts";
 
 // Instagram Stories safe area: keep text and faces out of the top 250 px
@@ -20,9 +22,9 @@ const SAFE_BOTTOM = 1920 - 340;
 const SIDE = 90;
 const TEXT_W = 1080 - SIDE * 2;
 
-// Footage card, set into the top-right corner of the safe area. The type
-// owns the lower half of the frame.
-const INSET = { x: 1080 - SIDE + 10 - 560, y: SAFE_TOP + 30, w: 560, h: 680 };
+// The photo fills the frame (face in the upper third); the phone sits in
+// the upper safe area. The type owns the lower part of the frame.
+const PHONE = { x: 540, y: SAFE_TOP + 20, height: 840 };
 
 function StoryCaption({ lines, sub, instant }: { lines: string[]; sub?: string; instant: boolean }) {
   const size = fitSize(lines, TEXT_W, 150);
@@ -95,7 +97,7 @@ function PriceCard({ index }: { index: number }) {
           {plan.price}
         </div>
         <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 30, color: COLORS.muted, marginTop: 8 }}>
-          COP/mes
+          COP
         </div>
       </div>
     </div>
@@ -177,20 +179,27 @@ function Wordmark() {
 export function PromoStory() {
   useFonts();
   const frame = useCurrentFrame();
-  const show = useInsetShow();
+  const phone = usePhoneShow();
   const prices = frame >= PRICE_FROM && frame < CTA_FROM;
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
       <Voiceover />
-      <Backdrop shots={SHOTS} frameWidth={1080} frameHeight={1920} />
-      {/* Settle the backdrop and give the type a dark floor. */}
       <AbsoluteFill
         style={{
-          background: `linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0.45) 45%, rgba(10,10,10,${prices ? 0.75 : 0.85}) 75%)`,
+          background: "radial-gradient(ellipse at 50% 32%, rgba(34,211,238,0.08) 0%, rgba(10,10,10,0) 55%)",
         }}
       />
-      <Inset shots={SHOTS} {...INSET} show={show} />
-      {frame < PRICE_FROM ? <Wordmark /> : null}
+      <PhotoTrack w={1080} h={1920} />
+      {/* Dark floor under the type; lighter on top so the face reads. */}
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(180deg, rgba(10,10,10,0.25) 0%, rgba(10,10,10,0.05) 30%, rgba(10,10,10,${prices ? 0.7 : 0.55}) 52%, rgba(10,10,10,0.92) 72%)`,
+        }}
+      />
+      <Phone {...PHONE} show={phone} />
+      <PdfCard x={700} y={SAFE_TOP + 380} size={230} />
+      <Grain />
+      {frame < PRICE_FROM && phone <= 0 ? <Wordmark /> : null}
       {CAPTIONS.map((c) => (
         <Sequence key={c.from} from={c.from} durationInFrames={c.to - c.from}>
           <StoryCaption lines={c.lines} sub={c.sub} instant={c.from === 0} />
