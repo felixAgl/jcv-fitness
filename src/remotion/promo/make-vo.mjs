@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * Builds the promo voiceover track from vo.json with macOS `say`.
+ * Builds the promo voiceover track from vo.json with ElevenLabs TTS.
  *
  *   PROMO_ASSETS=~/Movies/jcv-promo-assets node src/remotion/promo/make-vo.mjs
+ *
+ * Needs ELEVENLABS_API_KEY in the environment (about 600 characters per run).
  *
  * Writes <assets>/audio/promo-vo.wav (48 kHz stereo, about -16 LUFS), which
  * PromoWide and PromoStory play with <Audio>. Each line is rendered, trimmed
@@ -13,7 +15,7 @@
  * Re-run after any copy or price change: the price is spoken, not computed.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +32,25 @@ const outDir = join(assets, "audio");
 mkdirSync(outDir, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), "jcv-vo-"));
 
+const apiKey = process.env.ELEVENLABS_API_KEY;
+if (!apiKey) {
+  console.error("Set ELEVENLABS_API_KEY.");
+  process.exit(1);
+}
+
+async function tts(text, file) {
+  const res = await fetch(
+    `https://api.elevenlabs.io/v1/text-to-speech/${vo.voiceId}?output_format=mp3_44100_128`,
+    {
+      method: "POST",
+      headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ text, model_id: vo.model, voice_settings: vo.settings }),
+    }
+  );
+  if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${await res.text()}`);
+  writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+}
+
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: ["ignore", "pipe", "inherit"] }).toString();
 const duration = (file) =>
   Number(run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]));
@@ -39,13 +60,14 @@ const TRIM =
   "silenceremove=start_periods=1:start_threshold=-50dB,areverse";
 
 try {
-  const clips = vo.lines.map((line) => {
-    const raw = join(work, `${line.id}.aiff`);
+  const clips = [];
+  for (const line of vo.lines) {
+    const raw = join(work, `${line.id}.mp3`);
     const wav = join(work, `${line.id}.wav`);
-    run("say", ["-v", vo.voice, "-r", String(vo.rate), "-o", raw, line.text]);
+    await tts(line.text, raw);
     run("ffmpeg", ["-v", "error", "-y", "-i", raw, "-af", TRIM, "-ar", "48000", "-ac", "1", wav]);
-    return { ...line, wav, frames: Math.ceil(duration(wav) * FPS) };
-  });
+    clips.push({ ...line, wav, frames: Math.ceil(duration(wav) * FPS) });
+  }
 
   clips.forEach((clip, i) => {
     const next = clips[i + 1];

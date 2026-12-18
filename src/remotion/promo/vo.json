@@ -1,6 +1,8 @@
 {
-  "voice": "Paulina",
-  "rate": 198,
+  "voiceId": "htFfPSZGJwjBv1CL0aMD",
+  "voiceName": "Antonio (ElevenLabs, male, Latin American Spanish)",
+  "model": "eleven_multilingual_v2",
+  "settings": { "stability": 0.45, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": true, "speed": 1.05 },
   "lines": [
     { "id": "hook", "at": 6, "text": "¿Meses entrenando... y nada cambia?" },
     { "id": "p1", "at": 85, "text": "Entrenas sin plan." },
@@ -10,8 +12,8 @@
     { "id": "f1", "at": 277, "text": "Tu plan, personalizado para tu objetivo." },
     { "id": "f2", "at": 373, "text": "Rutina en el gym o en casa, con video de cada ejercicio." },
     { "id": "f3", "at": 489, "text": "Tu plan de alimentación." },
-    { "id": "f4", "at": 550, "text": "Todo en la app y en pe de efe." },
-    { "id": "f5", "at": 610, "text": "Y en Pro y Elite, coaching uno a uno con Juan Camilo, por guatsap." },
+    { "id": "f4", "at": 550, "text": "Todo en la app y en PDF." },
+    { "id": "f5", "at": 610, "text": "Y en Pro y Elite, coaching uno a uno con Juan Camilo, por WhatsApp." },
     { "id": "pr", "at": 760, "price": "$499.000", "text": "Planes desde cuatrocientos noventa y nueve mil pesos." },
     { "id": "cta", "at": 892, "text": "Crea tu plan en jota ce ve, veinticuatro fitness punto com." }
   ]
