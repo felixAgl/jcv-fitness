@@ -34,9 +34,9 @@ export function Hero() {
       <div className="bg-pattern" />
       <div className="bg-particles" />
 
-      {/* Mobile: CTAs come before the video so the primary action sits in the
-          first screen. Desktop keeps the video-first order. */}
-      <div className="relative z-10 max-w-5xl mx-auto text-center flex flex-col">
+      {/* CTAs come before the video (in DOM and visually, so focus order
+          matches) to keep the primary action in the first screen. */}
+      <div className="relative z-10 max-w-5xl mx-auto text-center">
         <h1 className="text-5xl md:text-7xl font-black mb-6">
           <span className="text-white">{t.titleLine1Pre}</span>{" "}
           <span className="text-accent-cyan glow-cyan">{t.titleLine1Highlight}</span>
@@ -60,7 +60,35 @@ export function Hero() {
           <p className="text-sm text-gray-400 text-left">{t.coachByline}</p>
         </div>
 
-        <div className="order-2 md:order-1 mb-10 max-w-3xl w-full mx-auto">
+        <div className="mb-10">
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-center justify-center mb-6">
+            <Link
+              href="/wizard"
+              className="btn-cta inline-flex items-center justify-center gap-2 px-8 py-4 text-lg font-bold"
+            >
+              {t.ctaStart}
+              <ArrowRight className="h-5 w-5" />
+            </Link>
+            <a
+              href="#pricing"
+              className="inline-flex items-center justify-center min-h-11 px-4 font-semibold text-accent-cyan underline underline-offset-4 decoration-accent-cyan/50 hover:text-white transition-colors"
+            >
+              {t.ctaPlans}
+            </a>
+          </div>
+
+          {/* Compact guarantee badge.
+              NOTE: 40-day guarantee is a business commitment pending owner
+              confirmation before production. */}
+          <div className="flex justify-center">
+            <p className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-800 bg-card/50 text-sm text-gray-400">
+              <ShieldCheck className="h-4 w-4 text-accent-cyan shrink-0" />
+              {guarantee.text}
+            </p>
+          </div>
+        </div>
+
+        <div className="mb-10 max-w-3xl w-full mx-auto">
           {!showVideo ? (
             <button
               type="button"
@@ -102,35 +130,7 @@ export function Hero() {
           )}
         </div>
 
-        <div className="order-1 md:order-2 mb-10">
-          <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-center justify-center mb-6">
-            <Link
-              href="/wizard"
-              className="btn-cta inline-flex items-center justify-center gap-2 px-8 py-4 text-lg font-bold"
-            >
-              {t.ctaStart}
-              <ArrowRight className="h-5 w-5" />
-            </Link>
-            <a
-              href="#pricing"
-              className="inline-flex items-center justify-center min-h-11 px-4 font-semibold text-accent-cyan underline underline-offset-4 decoration-accent-cyan/50 hover:text-white transition-colors"
-            >
-              {t.ctaPlans}
-            </a>
-          </div>
-
-          {/* Compact guarantee badge.
-              NOTE: 40-day guarantee is a business commitment pending owner
-              confirmation before production. */}
-          <div className="flex justify-center">
-            <p className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-800 bg-card/50 text-sm text-gray-400">
-              <ShieldCheck className="h-4 w-4 text-accent-cyan shrink-0" />
-              {guarantee.text}
-            </p>
-          </div>
-        </div>
-
-        <div className="order-3 flex flex-wrap justify-center gap-8">
+        <div className="flex flex-wrap justify-center gap-8">
           <div className="flex items-center gap-2 text-gray-400">
             <Utensils className="h-5 w-5 text-accent-cyan" />
             <span>{t.badgeNutrition}</span>

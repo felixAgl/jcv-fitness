@@ -23,6 +23,13 @@ describe("Hero", () => {
     expect(screen.getByRole("link", { name: "Ver planes" })).toHaveAttribute("href", "#pricing");
   });
 
+  it("puts the primary CTA before the video in focus/reading order", () => {
+    render(<Hero />);
+    const cta = screen.getByRole("link", { name: /CREAR MI PLAN/ });
+    const video = screen.getByRole("button", { name: /Mira como funciona/ });
+    expect(cta.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows the coach's real face next to the byline", () => {
     render(<Hero />);
     expect(screen.getByAltText("Juan Camilo, entrenador de JCV 24 Fitness")).toBeInTheDocument();
