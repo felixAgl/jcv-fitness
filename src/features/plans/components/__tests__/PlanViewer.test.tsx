@@ -451,6 +451,25 @@ describe("PlanViewer", () => {
     });
   });
 
+  describe("Reto nutrition guide (Plan definición muscular)", () => {
+    it("shows the trainer's nutrition guide instead of a generated meal plan", async () => {
+      mockUseAuth.mockReturnValue({
+        user: { id: "user-123" },
+        profile: createMockProfile({ has_active_subscription: true, full_name: "Carlos Pérez" }),
+      });
+      render(<PlanViewer plan={createMockPlan({ planData: RETO_PLAN_DATA })} />);
+
+      await user.click(screen.getByText("Plan Alimenticio"));
+
+      expect(screen.getByRole("heading", { name: /plan definición muscular/i })).toBeInTheDocument();
+      expect(screen.getByText("Carlos Pérez")).toBeInTheDocument();
+      expect(screen.getByRole("rowheader", { name: "PECHUGA DE POLLO" }).nextElementSibling).toHaveTextContent("125g");
+      expect(screen.getByText("Comida 5")).toBeInTheDocument();
+      expect(screen.getByText("P + G")).toBeInTheDocument();
+      expect(screen.queryByText(/no se pudo generar el plan alimenticio/i)).not.toBeInTheDocument();
+    });
+  });
+
   describe("Alimentacion Tab", () => {
     it("should show meal plan", async () => {
       render(<PlanViewer plan={createMockPlan()} />);
