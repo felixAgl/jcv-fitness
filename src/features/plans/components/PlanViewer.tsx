@@ -6,6 +6,8 @@ import { Dumbbell, Moon, WifiOff } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useSubscription } from "@/features/subscription";
 import { getRetoHowTo } from "@/features/reto/retoInstructions";
+import { RETO_PLAN_NAME } from "@/features/reto/retoPlan";
+import { RetoNutritionGuide } from "@/features/reto/RetoNutritionGuide";
 import { InstallPill } from "@/features/shared/pwa";
 import { exercises } from "@/features/wizard/data/exercises";
 import { foods } from "@/features/wizard/data/foods";
@@ -140,6 +142,8 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
   // A trainer's fixed routine (customWorkout) wins; otherwise generate the
   // workout plan from the user's wizard selections.
   const customWorkout = planData.customWorkout;
+  // Reto plans carry the trainer's fixed nutrition guide instead of a generated meal plan.
+  const isRetoPlan = customWorkout?.name === RETO_PLAN_NAME;
   const workoutPlan: WorkoutDay[] = useMemo(() => {
     if (customWorkout) return customWorkout.days;
     if (!planData.level || !planData.goal) return [];
@@ -777,7 +781,10 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
           )}
 
           {/* ALIMENTACION TAB */}
-          {activeTab === "alimentacion" && (
+          {activeTab === "alimentacion" && isRetoPlan && (
+            <RetoNutritionGuide name={profile?.full_name || planData.userName} />
+          )}
+          {activeTab === "alimentacion" && !isRetoPlan && (
             <div className="space-y-6">
               {/* Day Selector */}
               <div className="flex gap-2 overflow-x-auto pb-2">
