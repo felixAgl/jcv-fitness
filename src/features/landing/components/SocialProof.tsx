@@ -51,17 +51,17 @@ export function SocialProof() {
               className="bg-card border border-gray-800 rounded-2xl p-6 hover-lift hover:border-accent-cyan/30"
             >
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-accent-cyan to-blue-500 flex items-center justify-center text-white font-bold">
+                <div className="w-12 h-12 rounded-full bg-accent-cyan flex items-center justify-center text-black font-bold">
                   {testimonial.avatar}
                 </div>
                 <div>
                   <div className="font-bold text-white">{testimonial.name}</div>
-                  <div className="text-sm text-gray-500">{testimonial.date}</div>
+                  <div className="text-sm text-gray-400">{testimonial.date}</div>
                 </div>
               </div>
               <div className="flex gap-1 mb-3">
                 {Array.from({ length: TESTIMONIAL_RATING }).map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  <Star key={i} aria-hidden="true" className="w-4 h-4 fill-accent-cyan text-accent-cyan" />
                 ))}
               </div>
               <p className="text-gray-400 text-sm">{testimonial.text}</p>

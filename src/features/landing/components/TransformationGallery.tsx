@@ -9,6 +9,7 @@ import { WhatsAppIcon } from "./WhatsAppIcon";
 import { useLanguage } from "@/features/shared/hooks/useLanguage";
 import { LANDING_STRINGS } from "../i18n";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
+import { prefersReducedMotion } from "@/features/shared/utils/reduced-motion";
 
 import "swiper/css";
 import "swiper/css/pagination";
@@ -50,10 +51,15 @@ export function TransformationGallery() {
               640: { slidesPerView: 2, spaceBetween: 24 },
               1024: { slidesPerView: 2, spaceBetween: 32 },
             }}
+            // Auto-advance stops for good once the visitor swipes or clicks,
+            // and never starts when the OS asks for reduced motion.
             autoplay={{
               delay: 3500,
-              disableOnInteraction: false,
+              disableOnInteraction: true,
               pauseOnMouseEnter: true,
+            }}
+            onSwiper={(swiper) => {
+              if (prefersReducedMotion()) swiper.autoplay?.stop();
             }}
             pagination={{
               clickable: true,
@@ -100,7 +106,7 @@ export function TransformationGallery() {
             ))}
           </Swiper>
 
-          <p className="mt-4 text-center text-xs text-gray-500">{t.legalNote}</p>
+          <p className="mt-4 text-center text-xs text-gray-400">{t.legalNote}</p>
         </div>
 
         <div className="mt-12 text-center">
@@ -126,7 +132,7 @@ export function TransformationGallery() {
           <div className="flex flex-col md:flex-row items-center gap-6">
             <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 ring-4 ring-accent-cyan">
               <Image
-                src="/images/transformations/result-3.jpg"
+                src="/images/coach/jcv-face.webp"
                 alt={t.trainerAlt}
                 width={80}
                 height={80}
@@ -145,13 +151,13 @@ export function TransformationGallery() {
                   href={buildWhatsAppUrl(tw.genericMessage)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-green-700 hover:bg-green-600 text-white font-bold rounded-xl transition-all"
                 >
                   <WhatsAppIcon className="w-5 h-5" />
                   WhatsApp
                 </a>
-                <p className="flex items-center gap-1.5 text-xs text-gray-500">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent-success animate-pulse" />
+                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent-success animate-pulse motion-reduce:animate-none" />
                   {tw.sla}
                 </p>
               </div>
