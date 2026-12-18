@@ -22,11 +22,11 @@ vi.mock("../utils/mercado-pago", async (importOriginal) => {
   return { ...actual, loadMercadoPagoSDK: vi.fn().mockResolvedValue(undefined) };
 });
 
-const COPY_PRICES = { PLAN_BASICO: 450000, PLAN_PRO: 1000000, PLAN_PREMIUM: 1800000 } as const;
-const COPY_DISPLAY = { PLAN_BASICO: "$450.000", PLAN_PRO: "$1.000.000", PLAN_PREMIUM: "$1.800.000" } as const;
+const COPY_PRICES = { PLAN_BASICO: 499000, PLAN_PRO: 899000, PLAN_PREMIUM: 1499000 } as const;
+const COPY_DISPLAY = { PLAN_BASICO: "$499.000", PLAN_PRO: "$899.000", PLAN_PREMIUM: "$1.499.000" } as const;
 // Prices before 2026-12-18. A checkout opened before the deploy may be paid after it,
 // so the worker must keep granting the matching plan for these amounts.
-const LEGACY_PRICES = { PLAN_BASICO: 49900, PLAN_PRO: 89900, PLAN_PREMIUM: 149900 } as const;
+const LEGACY_PRICES = { PLAN_BASICO: [49900, 450000], PLAN_PRO: [89900, 1000000], PLAN_PREMIUM: [149900, 1800000] } as const;
 const PLAN_IDS = ["PLAN_BASICO", "PLAN_PRO", "PLAN_PREMIUM"] as const;
 
 const WORKER_SRC = readFileSync(
@@ -82,7 +82,7 @@ describe("Pricing promises: prices match the copy everywhere", () => {
   });
 
   it.each(PLAN_IDS)("%s worker still grants the plan for its legacy price (checkouts opened before the change)", (id) => {
-    expect(workerPlanConfig()[id]?.amounts).toContain(LEGACY_PRICES[id]);
+    for (const amount of LEGACY_PRICES[id]) expect(workerPlanConfig()[id]?.amounts).toContain(amount);
   });
 
   it("worker grants every paid plan 40 days of access", () => {
@@ -178,7 +178,8 @@ describe("Pricing promises: legacy prices are honored only for old checkouts", (
   });
   it("always grants the plan for a current price", async () => {
     const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
-    expect(planForPayment({ transaction_amount: 1000000, date_created: "2027-03-01T10:00:00.000-05:00" })?.type).toBe("PLAN_PRO");
+    expect(planForPayment({ transaction_amount: 899000, date_created: "2027-03-01T10:00:00.000-05:00" })?.type).toBe("PLAN_PRO");
+    expect(planForPayment({ transaction_amount: 1000000, date_created: "2027-03-01T10:00:00.000-05:00" })).toBeNull();
     expect(planForPayment({ transaction_amount: 123 })).toBeNull();
   });
 });

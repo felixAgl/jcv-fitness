@@ -28,18 +28,22 @@ const ALLOWED_ORIGINS = [
 // Amount (COP, no decimals) -> plan. This is the SINGLE SOURCE OF TRUTH for
 // valid prices. A transaction_amount that is not an exact key here is rejected.
 const PLAN_CONFIG = {
-  450000: { type: 'PLAN_BASICO', days: 40 },
-  1000000: { type: 'PLAN_PRO', days: 40 },
-  1800000: { type: 'PLAN_PREMIUM', days: 40 },
-  // Prices before 2026-12-18: a checkout opened before the price change can be
+  499000: { type: 'PLAN_BASICO', days: 40 },
+  899000: { type: 'PLAN_PRO', days: 40 },
+  1499000: { type: 'PLAN_PREMIUM', days: 40 },
+  // Prices before 2026-12-18 (and 450000/1000000/1800000, live for a few hours
+  // on 2026-12-18): a checkout opened before the price change can be
   // paid after it, and must still grant its plan. planForPayment() honors them
   // only for payments created before LEGACY_PRICE_CUTOFF; delete these rows after it.
   49900: { type: 'PLAN_BASICO', days: 40 },
   89900: { type: 'PLAN_PRO', days: 40 },
   149900: { type: 'PLAN_PREMIUM', days: 40 },
+  450000: { type: 'PLAN_BASICO', days: 40 },
+  1000000: { type: 'PLAN_PRO', days: 40 },
+  1800000: { type: 'PLAN_PREMIUM', days: 40 },
 };
 
-const LEGACY_AMOUNTS = new Set([49900, 89900, 149900]);
+const LEGACY_AMOUNTS = new Set([49900, 89900, 149900, 450000, 1000000, 1800000]);
 const LEGACY_PRICE_CUTOFF = Date.parse('2026-12-25T00:00:00-05:00');
 
 /** Plan granted by a payment, or null. Old prices count only for payments created before the cutoff. */
@@ -56,9 +60,9 @@ export function planForPayment(payment) {
 // Reverse map: planType -> server-side price. Used to derive unit_price during
 // preference creation so the client can NEVER dictate the amount charged.
 const PLAN_PRICES = {
-  PLAN_BASICO: 450000,
-  PLAN_PRO: 1000000,
-  PLAN_PREMIUM: 1800000,
+  PLAN_BASICO: 499000,
+  PLAN_PRO: 899000,
+  PLAN_PREMIUM: 1499000,
 };
 
 // Currency is fixed for this business; never trust a client-supplied currency.

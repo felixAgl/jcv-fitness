@@ -215,21 +215,21 @@ export const JCV_PRODUCTS = {
     title: "JCV Fitness - Plan Basico",
     description: "Plan de alimentacion personalizado + Rutina gimnasio + casa con videos + Acceso a la app + Soporte por email",
     quantity: 1,
-    unitPrice: 450000, // COP
+    unitPrice: 499000, // COP
     currencyId: "COP" as const,
   },
   PLAN_PRO: {
     title: "JCV Fitness - Plan Pro",
     description: "Todo lo del plan Basico + Coaching 1 a 1 con Juan Camilo por WhatsApp cada semana + Revision de tu tecnica por video + Ajustes de tu plan cada mes + Soporte prioritario",
     quantity: 1,
-    unitPrice: 1000000, // COP
+    unitPrice: 899000, // COP
     currencyId: "COP" as const,
   },
   PLAN_PREMIUM: {
     title: "JCV Fitness - Plan Elite",
     description: "Todo lo del plan Pro + Sesiones presenciales con Juan Camilo + Prioridad en la agenda + Acceso a comunidad VIP",
     quantity: 1,
-    unitPrice: 1800000, // COP
+    unitPrice: 1499000, // COP
     currencyId: "COP" as const,
   },
 };

@@ -191,7 +191,7 @@ const es = {
     sla: "Respondo en menos de 30 minutos",
   },
   stickyCta: {
-    createPlan: "Crear mi plan — desde $450.000",
+    createPlan: "Crear mi plan — desde $499.000",
   },
   guarantee: {
     // NOTE: business commitment pending owner confirmation before production.
@@ -511,7 +511,7 @@ const en: LandingStrings = {
     sla: "I reply within 30 minutes",
   },
   stickyCta: {
-    createPlan: "Create my plan — from $450.000",
+    createPlan: "Create my plan — from $499.000",
   },
   guarantee: {
     text: "If you don't see results in 40 days, we redo your plan for free",
