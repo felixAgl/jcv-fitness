@@ -25,11 +25,14 @@ const es = {
     titleLine1Highlight: "CUERPO",
     titleLine2Pre: "TRANSFORMA TU",
     titleLine2Highlight: "VIDA",
+    // "{price}" is replaced with the cheapest plan's priceDisplay at render time.
     subtitle:
-      "Plan de alimentacion y entrenamiento personalizado. Resultados reales con JCV Fitness.",
+      "Plan de alimentacion y entrenamiento personalizado para tu objetivo. Desde {price} COP al mes.",
+    coachAlt: "Juan Camilo, entrenador de JCV 24 Fitness",
+    coachByline: "Con el metodo de Juan Camilo, entrenador de JCV 24 Fitness",
     videoCaption: "Mira como funciona en 1 minuto",
     videoNotSupported: "Tu navegador no soporta videos.",
-    ctaStart: "COMENZAR AHORA",
+    ctaStart: "CREAR MI PLAN",
     ctaPlans: "Ver planes",
     badgeNutrition: "Plan nutricional",
     badgeWorkout: "Rutinas de ejercicio",
@@ -97,7 +100,7 @@ const es = {
       {
         title: "Completa el Wizard",
         description:
-          "Responde 6 preguntas sobre tu objetivo, nivel, y preferencias. Solo toma 2 minutos.",
+          "Responde 8 preguntas sobre tu objetivo, nivel, y preferencias. Solo toma 2 minutos.",
       },
       {
         title: "Generamos tu Plan",
@@ -165,7 +168,7 @@ const es = {
     title2: "REALES",
     introPre: "Personas ",
     introHighlight: "reales como tu",
-    introPost: ", que ya iniciaron su transformacion. Esto dicen algunas de ellas:",
+    introPost: ", que ya iniciaron su transformacion.",
     imageAlts: {
       "camilo-before": "Camilo - Inicio del proceso de transformacion",
       "camilo-after": "Camilo - Resultado despues del entrenamiento con JCV",
@@ -270,6 +273,11 @@ const es = {
     cardioTitle: "Cardio",
     intensityLabel: "Intensidad",
   },
+  closingCta: {
+    title: "Tu plan esta a 8 preguntas",
+    text: "Responde el wizard y recibe tu plan de alimentacion y entrenamiento personalizado.",
+    cta: "CREAR MI PLAN",
+  },
   faq: {
     titlePre: "Preguntas ",
     titleHighlight: "FRECUENTES",
@@ -278,7 +286,7 @@ const es = {
       {
         question: "Como funciona el plan personalizado?",
         answer:
-          "Completas un wizard de 6 preguntas sobre tu objetivo (perder grasa, ganar musculo, etc), tu nivel de experiencia, dias disponibles para entrenar, y preferencias alimenticias. Con esa informacion, generamos un plan de alimentacion y ejercicios 100% adaptado a ti.",
+          "Completas un wizard de 8 preguntas sobre tu objetivo (perder grasa, ganar musculo, etc), tu nivel de experiencia, dias disponibles para entrenar, y preferencias alimenticias. Con esa informacion, generamos un plan de alimentacion y ejercicios 100% adaptado a ti.",
       },
       {
         question: "Que incluye el PDF que descargo?",
@@ -349,10 +357,12 @@ const en: LandingStrings = {
     titleLine2Pre: "TRANSFORM YOUR",
     titleLine2Highlight: "LIFE",
     subtitle:
-      "Personalized nutrition and training plan. Real results with JCV Fitness.",
+      "Personalized nutrition and training plan built around your goal. From {price} COP a month.",
+    coachAlt: "Juan Camilo, JCV 24 Fitness coach",
+    coachByline: "Built on the method of Juan Camilo, JCV 24 Fitness coach",
     videoCaption: "See how it works in 1 minute",
     videoNotSupported: "Your browser does not support videos.",
-    ctaStart: "START NOW",
+    ctaStart: "CREATE MY PLAN",
     ctaPlans: "See plans",
     badgeNutrition: "Nutrition plan",
     badgeWorkout: "Workout routines",
@@ -420,7 +430,7 @@ const en: LandingStrings = {
       {
         title: "Complete the Wizard",
         description:
-          "Answer 6 questions about your goal, level and preferences. It only takes 2 minutes.",
+          "Answer 8 questions about your goal, level and preferences. It only takes 2 minutes.",
       },
       {
         title: "We Build Your Plan",
@@ -488,7 +498,7 @@ const en: LandingStrings = {
     title2: "RESULTS",
     introPre: "Real people ",
     introHighlight: "just like you",
-    introPost: " who already started their transformation. Here's what some of them say:",
+    introPost: " who already started their transformation.",
     imageAlts: {
       "camilo-before": "Camilo - Start of his transformation journey",
       "camilo-after": "Camilo - Result after training with JCV",
@@ -581,6 +591,11 @@ const en: LandingStrings = {
     cardioTitle: "Cardio",
     intensityLabel: "Intensity",
   },
+  closingCta: {
+    title: "Your plan is 8 questions away",
+    text: "Answer the wizard and get your personalized nutrition and training plan.",
+    cta: "CREATE MY PLAN",
+  },
   faq: {
     titlePre: "Frequently asked ",
     titleHighlight: "QUESTIONS",
@@ -589,7 +604,7 @@ const en: LandingStrings = {
       {
         question: "How does the personalized plan work?",
         answer:
-          "You complete a 6-question wizard about your goal (lose fat, build muscle, etc.), your experience level, available training days, and food preferences. With that information, we generate a nutrition and workout plan 100% adapted to you.",
+          "You complete an 8-question wizard about your goal (lose fat, build muscle, etc.), your experience level, available training days, and food preferences. With that information, we generate a nutrition and workout plan 100% adapted to you.",
       },
       {
         question: "What does the PDF include?",
