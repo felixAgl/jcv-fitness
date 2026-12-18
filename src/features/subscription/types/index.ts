@@ -24,8 +24,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     id: "PLAN_BASICO",
     name: "Basico",
     durationMonths: 1,
-    price: 450000,
-    priceDisplay: "$450.000",
+    price: 499000,
+    priceDisplay: "$499.000",
     features: [
       "Plan de alimentacion personalizado",
       "Rutina gimnasio + casa con videos",
@@ -37,8 +37,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     id: "PLAN_PRO",
     name: "Pro",
     durationMonths: 1,
-    price: 1000000,
-    priceDisplay: "$1.000.000",
+    price: 899000,
+    priceDisplay: "$899.000",
     features: [
       "Todo lo del plan Basico",
       "Coaching 1 a 1 con Juan Camilo por WhatsApp cada semana",
@@ -52,8 +52,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     id: "PLAN_PREMIUM",
     name: "Elite",
     durationMonths: 1,
-    price: 1800000,
-    priceDisplay: "$1.800.000",
+    price: 1499000,
+    priceDisplay: "$1.499.000",
     features: [
       "Todo lo del plan Pro",
       "Sesiones presenciales con Juan Camilo",
