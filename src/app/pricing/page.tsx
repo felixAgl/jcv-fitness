@@ -123,6 +123,7 @@ export default function PricingPage() {
                 <div className="mt-4">
                   <span className="text-4xl font-bold">{plan.priceDisplay}</span>
                   <span className="text-foreground/60 ml-1">COP/mes</span>
+                  <p className="text-sm text-foreground/60 mt-1">≈ {plan.priceUsdDisplay}</p>
                 </div>
               </CardHeader>
               <CardContent>

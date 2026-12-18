@@ -46,7 +46,7 @@ export function Hero() {
           <span className="text-accent-cyan glow-cyan">{t.titleLine2Highlight}</span>
         </h1>
         <p className="text-xl text-gray-300 mb-4 max-w-2xl mx-auto">
-          {t.subtitle.replace("{price}", cheapestPlan.priceDisplay)}
+          {t.subtitle.replace("{price}", cheapestPlan.priceDisplay).replace("{usd}", cheapestPlan.priceUsdDisplay)}
         </p>
 
         <div className="flex items-center justify-center gap-3 mb-8">

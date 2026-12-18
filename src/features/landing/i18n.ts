@@ -25,9 +25,9 @@ const es = {
     titleLine1Highlight: "CUERPO",
     titleLine2Pre: "TRANSFORMA TU",
     titleLine2Highlight: "VIDA",
-    // "{price}" is replaced with the cheapest plan's priceDisplay at render time.
+    // "{price}" / "{usd}" are replaced with the cheapest plan's COP and USD prices at render time.
     subtitle:
-      "Plan de alimentacion y entrenamiento personalizado para tu objetivo. Desde {price} COP al mes.",
+      "Plan de alimentacion y entrenamiento personalizado para tu objetivo. Desde {price} COP (≈ {usd}) al mes.",
     coachAlt: "Juan Camilo, entrenador de JCV 24 Fitness",
     coachByline: "Con el metodo de Juan Camilo, entrenador de JCV 24 Fitness",
     videoCaption: "Mira como funciona en 1 minuto",
@@ -357,7 +357,7 @@ const en: LandingStrings = {
     titleLine2Pre: "TRANSFORM YOUR",
     titleLine2Highlight: "LIFE",
     subtitle:
-      "Personalized nutrition and training plan built around your goal. From {price} COP a month.",
+      "Personalized nutrition and training plan built around your goal. From {price} COP (≈ {usd}) a month.",
     coachAlt: "Juan Camilo, JCV 24 Fitness coach",
     coachByline: "Built on the method of Juan Camilo, JCV 24 Fitness coach",
     videoCaption: "See how it works in 1 minute",

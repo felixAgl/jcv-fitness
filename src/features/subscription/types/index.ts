@@ -15,6 +15,8 @@ export interface SubscriptionPlan {
   durationMonths: number;
   price: number;
   priceDisplay: string;
+  /** Fixed USD reference for international buyers; checkout still charges COP. */
+  priceUsdDisplay: string;
   features: string[];
   popular?: boolean;
 }
@@ -26,6 +28,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     durationMonths: 1,
     price: 499000,
     priceDisplay: "$499.000",
+    priceUsdDisplay: "US$125",
     features: [
       "Plan de alimentacion personalizado",
       "Rutina gimnasio + casa con videos",
@@ -39,6 +42,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     durationMonths: 1,
     price: 899000,
     priceDisplay: "$899.000",
+    priceUsdDisplay: "US$225",
     features: [
       "Todo lo del plan Basico",
       "Coaching 1 a 1 con Juan Camilo por WhatsApp cada semana",
@@ -54,6 +58,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     durationMonths: 1,
     price: 1499000,
     priceDisplay: "$1.499.000",
+    priceUsdDisplay: "US$375",
     features: [
       "Todo lo del plan Pro",
       "Sesiones presenciales con Juan Camilo",

@@ -12,8 +12,11 @@ describe("Hero", () => {
   it("shows the cheapest real plan price upfront", () => {
     render(<Hero />);
     const cheapest = SUBSCRIPTION_PLANS.reduce((a, b) => (b.price < a.price ? b : a));
-    expect(screen.getByText(new RegExp(`Desde \\${cheapest.priceDisplay} COP al mes`))).toBeInTheDocument();
-    expect(screen.queryByText(/\{price\}/)).not.toBeInTheDocument();
+    const usd = cheapest.priceUsdDisplay.replace("$", "\\$");
+    expect(
+      screen.getByText(new RegExp(`Desde \\${cheapest.priceDisplay} COP \\(≈ ${usd}\\) al mes`))
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/\{price\}|\{usd\}/)).not.toBeInTheDocument();
   });
 
   it("primary CTA names the outcome and goes to the wizard", () => {

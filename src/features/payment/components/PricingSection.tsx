@@ -94,6 +94,7 @@ export function PricingSection() {
                   <div className="mt-4">
                     <span className="font-display text-4xl lg:text-5xl tracking-wide whitespace-nowrap">{plan.priceDisplay}</span>
                     <span className="text-foreground/60 ml-1">{t.perMonth}</span>
+                    <p className="text-sm text-foreground/60 mt-1">≈ {plan.priceUsdDisplay}</p>
                   </div>
                 </CardHeader>
                 <CardContent>
