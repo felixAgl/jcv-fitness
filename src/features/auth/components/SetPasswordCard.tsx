@@ -7,6 +7,15 @@ import { Button, Card, CardHeader, CardTitle, CardContent } from "@/shared/compo
 
 const MIN_LENGTH = 6; // Same minimum as /auth/reset-password and the Supabase default.
 
+// Supabase auth error codes a user can hit here, in the app's language.
+const ERROR_MESSAGES: Record<string, string> = {
+  same_password: "La nueva contraseña debe ser distinta a la actual",
+  weak_password: "Esa contraseña es muy débil. Usa una más larga o con números y símbolos",
+  reauthentication_needed:
+    "Por seguridad, cierra sesión, entra de nuevo con el enlace de tu correo y vuelve a intentarlo",
+  session_not_found: "Tu sesión expiró. Entra de nuevo y vuelve a intentarlo",
+};
+
 const inputClass =
   "w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-accent-cyan focus:border-transparent";
 
@@ -41,7 +50,9 @@ export function SetPasswordCard() {
       if (!supabase) throw new Error("No se pudo conectar con el servidor");
 
       const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw new Error(updateError.message);
+      if (updateError) {
+        throw new Error((updateError.code && ERROR_MESSAGES[updateError.code]) || updateError.message);
+      }
 
       setPassword("");
       setConfirm("");

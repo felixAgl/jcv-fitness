@@ -46,12 +46,36 @@ describe("SetPasswordCard", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Usa al menos 6 caracteres");
   });
 
-  it("shows the Supabase error and does not claim success", async () => {
-    updateUser.mockResolvedValue({ data: null, error: { message: "New password should be different from the old password." } });
+  it("shows Supabase errors in Spanish and does not claim success", async () => {
+    updateUser.mockResolvedValue({
+      data: null,
+      error: { code: "same_password", message: "New password should be different from the old password." },
+    });
 
     await fill("segura123", "segura123");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("New password should be different");
+    expect(await screen.findByRole("alert")).toHaveTextContent("La nueva contraseña debe ser distinta a la actual");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("tells the user to sign in again when Supabase needs reauthentication", async () => {
+    updateUser.mockResolvedValue({
+      data: null,
+      error: { code: "reauthentication_needed", message: "Password update requires reauthentication" },
+    });
+
+    await fill("segura123", "segura123");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Por seguridad, cierra sesión, entra de nuevo con el enlace de tu correo y vuelve a intentarlo"
+    );
+  });
+
+  it("falls back to the server message for unknown errors", async () => {
+    updateUser.mockResolvedValue({ data: null, error: { code: "unexpected_failure", message: "Boom" } });
+
+    await fill("segura123", "segura123");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Boom");
   });
 });
