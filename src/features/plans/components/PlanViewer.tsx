@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Dumbbell, Moon, WifiOff } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useSubscription } from "@/features/subscription";
+import { getRetoHowTo } from "@/features/reto/retoInstructions";
 import { InstallPill } from "@/features/shared/pwa";
 import { exercises } from "@/features/wizard/data/exercises";
 import { foods } from "@/features/wizard/data/foods";
@@ -679,6 +680,8 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                                   emoji={exerciseDetails?.emoji}
                                   name={exerciseName}
                                   workoutLog={workoutLog}
+                                  howToSteps={customWorkout ? getRetoHowTo(exercise.exerciseId) : undefined}
+                                  notes={customWorkout ? exercise.notes : undefined}
                                 />
                                 <div className="flex-1 min-w-0">
                                   <h4 className={`font-semibold text-white ${gymMode ? "text-2xl leading-tight" : ""}`}>

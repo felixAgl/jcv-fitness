@@ -14,6 +14,7 @@ vi.mock("@/features/wizard/data/exercise-media", () => ({
           gif: "https://example.com/videos/0043-qXTaZnJ.gif",
         }
       : undefined,
+  getExerciseMediaParts: () => [],
 }));
 
 const libraryFixture: LibraryExercise[] = [
@@ -88,6 +89,25 @@ describe("ExerciseMediaThumb", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Sentadillas" });
     expect(dialog).toBeInTheDocument();
+  });
+
+  it("forwards the trainer's how-to steps and notes to the modal", async () => {
+    const user = userEvent.setup();
+    render(
+      <ExerciseMediaThumb
+        exerciseId="sentadilla"
+        name="Sentadillas"
+        howToSteps={["Baja con la espalda recta.", "Sube empujando el suelo.", "Respira al subir."]}
+        notes={"1 Serie x 30 Rep\n2 Series x 18 Rep"}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Ver demostracion de Sentadillas" }));
+
+    await screen.findByRole("dialog", { name: "Sentadillas" });
+    expect(screen.getByText("Cómo hacerlo")).toBeInTheDocument();
+    expect(screen.getByText("Sube empujando el suelo.")).toBeInTheDocument();
+    expect(screen.getByTestId("trainer-notes").textContent).toBe("1 Serie x 30 Rep\n2 Series x 18 Rep");
   });
 
   it("should close the modal with the X button", async () => {
