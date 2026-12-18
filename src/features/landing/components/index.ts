@@ -10,3 +10,4 @@ export { FAQ } from "./FAQ";
 export { PDFShowcase } from "./PDFShowcase";
 export { StickyCTABar } from "./StickyCTABar";
 export { WhatsAppIcon } from "./WhatsAppIcon";
+export { ClosingCTA } from "./ClosingCTA";
