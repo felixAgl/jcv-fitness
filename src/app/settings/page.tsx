@@ -7,6 +7,7 @@ import { ProtectedRoute, useAuth } from "@/features/auth";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Card, CardHeader, CardTitle, CardContent } from "@/shared/components/ui";
 import { JCVLogoMini } from "@/shared/components/JCVLogo";
+import { SetPasswordCard } from "@/features/auth/components/SetPasswordCard";
 import { buildWhatsAppUrl } from "@/features/landing/utils/whatsapp";
 
 export default function SettingsPage() {
@@ -153,6 +154,8 @@ export default function SettingsPage() {
                 </Button>
               </CardContent>
             </Card>
+
+            <SetPasswordCard />
 
             {/* Cuenta */}
             <Card>
