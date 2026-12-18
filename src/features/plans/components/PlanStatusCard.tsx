@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePlan } from "../hooks/usePlan";
 import { useSubscription } from "@/features/subscription";
 import { TRANSLATIONS } from "@/features/wizard/types";
+import { accessDaysRemaining } from "../utils/access-days";
 
 export function PlanStatusCard() {
   const { plan, isLoading, canCreatePlan, canCreateReason } = usePlan();
-  const { hasActiveSubscription } = useSubscription();
+  const { hasActiveSubscription, subscription } = useSubscription();
 
   if (isLoading) {
     return (
@@ -78,8 +79,17 @@ export function PlanStatusCard() {
   // Has active plan
   if (plan) {
     const isExpired = plan.isExpired;
-    const daysRemaining = plan.daysRemaining;
+    const daysRemaining = accessDaysRemaining(
+      plan.expiresAt,
+      subscription?.end_date ? new Date(subscription.end_date) : null
+    );
     const planData = plan.planData;
+    // Only show the stats the plan defines: a trainer routine has no level or session length.
+    const stats = [
+      planData.level && { label: "Nivel", value: TRANSLATIONS.levels[planData.level].slice(0, 4) },
+      planData.time > 0 && { label: "Sesion", value: `${planData.time}min` },
+      planData.duration && { label: "Duracion", value: TRANSLATIONS.durations[planData.duration].replace(/\s/g, "") },
+    ].filter((s): s is { label: string; value: string } => Boolean(s));
 
     return (
       <div className={`rounded-2xl border p-6 ${
@@ -133,24 +143,19 @@ export function PlanStatusCard() {
           </div>
         ) : null}
 
-        <div className="grid grid-cols-3 gap-2 mb-4 text-center text-sm">
-          <div className="bg-gray-800/50 rounded-lg p-2">
-            <div className="text-white font-semibold">
-              {planData.level ? TRANSLATIONS.levels[planData.level].slice(0, 4) : "-"}
-            </div>
-            <div className="text-gray-300 text-xs">Nivel</div>
+        {stats.length > 0 && (
+          <div
+            className="grid gap-2 mb-4 text-center text-sm"
+            style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+          >
+            {stats.map((stat) => (
+              <div key={stat.label} className="bg-gray-800/50 rounded-lg p-2">
+                <div className="text-white font-semibold">{stat.value}</div>
+                <div className="text-gray-300 text-xs">{stat.label}</div>
+              </div>
+            ))}
           </div>
-          <div className="bg-gray-800/50 rounded-lg p-2">
-            <div className="text-white font-semibold">{planData.time}min</div>
-            <div className="text-gray-300 text-xs">Sesion</div>
-          </div>
-          <div className="bg-gray-800/50 rounded-lg p-2">
-            <div className="text-white font-semibold">
-              {planData.duration ? TRANSLATIONS.durations[planData.duration].replace(/\s/g, "") : "-"}
-            </div>
-            <div className="text-gray-300 text-xs">Duracion</div>
-          </div>
-        </div>
+        )}
 
         <div className="grid gap-2">
           {!isExpired ? (

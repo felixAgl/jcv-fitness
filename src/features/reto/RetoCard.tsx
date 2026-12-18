@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSubscription } from "@/features/subscription";
-import { RETO_NAME, isRetoSubscription, retoStatus } from "./reto";
+import { RETO_NAME, RETO_TOTAL_DAYS, isRetoSubscription, retoStatus } from "./reto";
 
 export function RetoCard({ now }: { now?: Date }) {
   const { phase, day, daysLeft } = retoStatus(now);
@@ -17,7 +17,7 @@ export function RetoCard({ now }: { now?: Date }) {
       )}
       {(phase === "running" || phase === "ending") && (
         <p className="mt-2 text-white">
-          Día <strong>{day}</strong> de 60 · te quedan <strong>{daysLeft}</strong> días.
+          Día <strong>{day}</strong> de {RETO_TOTAL_DAYS} · te quedan <strong>{daysLeft}</strong> {daysLeft === 1 ? "día" : "días"}, hoy incluido.
         </p>
       )}
       {phase === "ended" && <p className="mt-2 text-white">¡Terminaste el reto! Toma tus fotos finales.</p>}
