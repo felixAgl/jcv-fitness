@@ -191,7 +191,7 @@ const es = {
     sla: "Respondo en menos de 30 minutos",
   },
   stickyCta: {
-    createPlan: "Crear mi plan — desde $49.900",
+    createPlan: "Crear mi plan — desde $450.000",
   },
   guarantee: {
     // NOTE: business commitment pending owner confirmation before production.
@@ -211,28 +211,27 @@ const es = {
     planNames: {
       PLAN_BASICO: "Basico",
       PLAN_PRO: "Pro",
-      PLAN_PREMIUM: "Premium",
+      PLAN_PREMIUM: "Elite",
     },
     planFeatures: {
       PLAN_BASICO: [
-        "Plan de alimentacion 7 dias",
-        "Rutina de entrenamiento casa",
+        "Plan de alimentacion personalizado",
+        "Rutina gimnasio + casa con videos",
         "Acceso a la app",
         "Soporte por email",
       ],
       PLAN_PRO: [
-        "Plan de alimentacion personalizado",
-        "Rutina gimnasio + casa",
-        "Videos de ejercicios",
+        "Todo lo del plan Basico",
+        "Coaching 1 a 1 con Juan Camilo por WhatsApp cada semana",
+        "Revision de tu tecnica por video",
+        "Ajustes de tu plan cada mes",
         "Soporte prioritario",
-        "Seguimiento semanal",
       ],
       PLAN_PREMIUM: [
         "Todo lo del plan Pro",
-        "Coaching 1 a 1",
-        "Ajustes mensuales",
+        "Sesiones presenciales con Juan Camilo",
+        "Prioridad en la agenda",
         "Acceso a comunidad VIP",
-        "Garantia de resultados",
       ],
     },
   },
@@ -512,7 +511,7 @@ const en: LandingStrings = {
     sla: "I reply within 30 minutes",
   },
   stickyCta: {
-    createPlan: "Create my plan — from $49.900",
+    createPlan: "Create my plan — from $450.000",
   },
   guarantee: {
     text: "If you don't see results in 40 days, we redo your plan for free",
@@ -529,28 +528,27 @@ const en: LandingStrings = {
     planNames: {
       PLAN_BASICO: "Basic",
       PLAN_PRO: "Pro",
-      PLAN_PREMIUM: "Premium",
+      PLAN_PREMIUM: "Elite",
     },
     planFeatures: {
       PLAN_BASICO: [
-        "7-day nutrition plan",
-        "Home workout routine",
+        "Personalized nutrition plan",
+        "Gym + home routine with videos",
         "App access",
         "Email support",
       ],
       PLAN_PRO: [
-        "Personalized nutrition plan",
-        "Gym + home routine",
-        "Exercise videos",
+        "Everything in Basic",
+        "Weekly 1-on-1 coaching with Juan Camilo on WhatsApp",
+        "Video review of your technique",
+        "Monthly plan adjustments",
         "Priority support",
-        "Weekly check-ins",
       ],
       PLAN_PREMIUM: [
         "Everything in Pro",
-        "1-on-1 coaching",
-        "Monthly adjustments",
+        "In-person sessions with Juan Camilo",
+        "Priority scheduling",
         "VIP community access",
-        "Results guarantee",
       ],
     },
   },

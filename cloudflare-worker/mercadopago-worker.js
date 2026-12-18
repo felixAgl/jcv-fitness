@@ -28,6 +28,12 @@ const ALLOWED_ORIGINS = [
 // Amount (COP, no decimals) -> plan. This is the SINGLE SOURCE OF TRUTH for
 // valid prices. A transaction_amount that is not an exact key here is rejected.
 const PLAN_CONFIG = {
+  450000: { type: 'PLAN_BASICO', days: 40 },
+  1000000: { type: 'PLAN_PRO', days: 40 },
+  1800000: { type: 'PLAN_PREMIUM', days: 40 },
+  // Prices before 2026-12-18: a checkout opened before the price change can be
+  // paid after it, and must still grant its plan. Remove once no such payment
+  // can arrive (MercadoPago pending payments expire after a few days).
   49900: { type: 'PLAN_BASICO', days: 40 },
   89900: { type: 'PLAN_PRO', days: 40 },
   149900: { type: 'PLAN_PREMIUM', days: 40 },
@@ -36,9 +42,9 @@ const PLAN_CONFIG = {
 // Reverse map: planType -> server-side price. Used to derive unit_price during
 // preference creation so the client can NEVER dictate the amount charged.
 const PLAN_PRICES = {
-  PLAN_BASICO: 49900,
-  PLAN_PRO: 89900,
-  PLAN_PREMIUM: 149900,
+  PLAN_BASICO: 450000,
+  PLAN_PRO: 1000000,
+  PLAN_PREMIUM: 1800000,
 };
 
 // Currency is fixed for this business; never trust a client-supplied currency.

@@ -11,9 +11,9 @@ describe("Payment Integration", () => {
     });
 
     it("should have correct prices for each plan", () => {
-      expect(JCV_PRODUCTS.PLAN_BASICO.unitPrice).toBe(49900);
-      expect(JCV_PRODUCTS.PLAN_PRO.unitPrice).toBe(89900);
-      expect(JCV_PRODUCTS.PLAN_PREMIUM.unitPrice).toBe(149900);
+      expect(JCV_PRODUCTS.PLAN_BASICO.unitPrice).toBe(450000);
+      expect(JCV_PRODUCTS.PLAN_PRO.unitPrice).toBe(1000000);
+      expect(JCV_PRODUCTS.PLAN_PREMIUM.unitPrice).toBe(1800000);
     });
 
     it("should have COP as currency for all plans", () => {
@@ -44,11 +44,11 @@ describe("Payment Integration", () => {
 
     it("should have correct prices in cents for each plan", () => {
       // $49,900 COP = 4,990,000 cents
-      expect(JCV_PRODUCTS_COP.PLAN_BASICO.amountInCents).toBe(4990000);
+      expect(JCV_PRODUCTS_COP.PLAN_BASICO.amountInCents).toBe(45000000);
       // $89,900 COP = 8,990,000 cents
-      expect(JCV_PRODUCTS_COP.PLAN_PRO.amountInCents).toBe(8990000);
+      expect(JCV_PRODUCTS_COP.PLAN_PRO.amountInCents).toBe(100000000);
       // $149,900 COP = 14,990,000 cents
-      expect(JCV_PRODUCTS_COP.PLAN_PREMIUM.amountInCents).toBe(14990000);
+      expect(JCV_PRODUCTS_COP.PLAN_PREMIUM.amountInCents).toBe(180000000);
     });
 
     it("should have names containing JCV Fitness", () => {
