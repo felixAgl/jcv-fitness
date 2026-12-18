@@ -1,29 +1,29 @@
-import { Composition } from 'remotion';
-import { PromoVideo } from './compositions/PromoVideo';
-import { TOTAL_FRAMES, FPS } from './utils/timing';
+import { Composition } from "remotion";
+import { PromoStory } from "./promo/PromoStory";
+import { PromoWide } from "./promo/PromoWide";
+import { FPS, TOTAL_FRAMES } from "./promo/script";
 
 export const RemotionRoot = () => {
   return (
     <>
-      {/* Horizontal version for web/YouTube */}
+      {/* Web hero (public/videos/promo.mp4). */}
       <Composition
-        id="PromoVideo"
-        component={PromoVideo}
+        id="PromoWide"
+        component={PromoWide}
         durationInFrames={TOTAL_FRAMES}
         fps={FPS}
         width={1920}
         height={1080}
       />
 
-      {/* Vertical version for stories/reels */}
+      {/* Instagram Stories and public/videos/promo-vertical.mp4. */}
       <Composition
-        id="PromoVideoVertical"
-        component={PromoVideo}
+        id="PromoStory"
+        component={PromoStory}
         durationInFrames={TOTAL_FRAMES}
         fps={FPS}
         width={1080}
         height={1920}
-        defaultProps={{ vertical: true }}
       />
     </>
   );

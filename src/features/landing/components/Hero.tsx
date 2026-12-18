@@ -8,8 +8,9 @@ import { useLanguage } from "@/features/shared/hooks/useLanguage";
 import { SUBSCRIPTION_PLANS } from "@/features/subscription/types";
 import { LANDING_STRINGS } from "../i18n";
 
-// Real frame of /videos/promo.mp4 (product screen) and a crop of the coach's
-// own photo; both derived from assets already in /public, kept small for LCP.
+// Poster is the hook frame (frame 40) of /videos/promo.mp4; coach face is a
+// crop of the coach's own photo. Both kept small for LCP. Re-export the
+// poster whenever the promo is re-rendered (src/remotion/promo).
 const VIDEO_POSTER = "/images/hero/promo-poster.webp";
 const COACH_FACE = "/images/coach/jcv-face.webp";
 
