@@ -3,7 +3,11 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { getExerciseMedia } from "@/features/wizard/data/exercise-media";
+import {
+  getExerciseMedia,
+  getExerciseMediaParts,
+  type ExerciseMediaResolved,
+} from "@/features/wizard/data/exercise-media";
 import { exercises } from "@/features/wizard/data/exercises";
 import {
   loadExerciseLibrary,
@@ -33,17 +37,36 @@ interface ExerciseDetailModalProps {
    * pure-SVG sparkline plus the current max in Bebas.
    */
   workoutLog?: LoggedSet[];
+  /**
+   * Trainer routine only: short Spanish technique steps ("Cómo hacerlo").
+   * Shown instead of the dataset steps in Spanish (and when the dataset has
+   * none); in English the dataset steps win when they exist.
+   */
+  howToSteps?: string[];
+  /** Trainer routine only: the trainer's set lines, shown verbatim. */
+  notes?: string;
   onClose: () => void;
 }
 
 /** UI strings for the modal, per language. */
 const STRINGS: Record<
   Lang,
-  { muscles: string; instructions: string; close: string; loading: string; strength: string; sessions: string }
+  {
+    muscles: string;
+    instructions: string;
+    howTo: string;
+    trainerNotes: string;
+    close: string;
+    loading: string;
+    strength: string;
+    sessions: string;
+  }
 > = {
   es: {
     muscles: "Músculos trabajados",
     instructions: "Instrucciones",
+    howTo: "Cómo hacerlo",
+    trainerNotes: "Indicaciones del entrenador",
     close: "Cerrar",
     loading: "Cargando detalles...",
     strength: "Fuerza",
@@ -52,6 +75,8 @@ const STRINGS: Record<
   en: {
     muscles: "Muscles worked",
     instructions: "Instructions",
+    howTo: "How to do it",
+    trainerNotes: "Trainer notes",
     close: "Close",
     loading: "Loading details...",
     strength: "Strength",
@@ -144,6 +169,63 @@ function getInstructionSteps(ex: LibraryExercise, lang: Lang): string[] {
 }
 
 /**
+ * Looping MP4 demo over the JPG placeholder (WebP poster while it loads, GIF
+ * fallback if the MP4 fails). Gymvisual media has a white background.
+ */
+function ExerciseVideo({ media, name }: { media: ExerciseMediaResolved; name: string }) {
+  const [loaded, setLoaded] = useState(false);
+  // MP4 failed (missing transcode, unsupported codec...): fall back to the GIF.
+  const [videoFailed, setVideoFailed] = useState(false);
+  return (
+    <>
+      {/* Static export: plain <img>/<video>, not next/image. JPG is already cached from the thumb. */}
+      <img
+        src={media.image}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-contain"
+      />
+      {!videoFailed ? (
+        /* MP4 transcode (85-95% lighter than the GIF), WebP first frame as poster. */
+        <video
+          src={media.mp4}
+          poster={media.poster}
+          autoPlay
+          loop
+          muted
+          playsInline
+          aria-label={name}
+          data-testid="exercise-video"
+          onLoadedData={() => setLoaded(true)}
+          onError={() => setVideoFailed(true)}
+          className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ) : (
+        /* GIF fallback when the MP4 cannot be loaded/played. */
+        <img
+          src={media.gif}
+          alt={name}
+          onLoad={() => setLoaded(true)}
+          className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+      {!loaded && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div
+            data-testid="gif-spinner"
+            className="w-8 h-8 border-2 border-gray-300 border-t-gray-700 rounded-full animate-spin"
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * Full-detail modal for an exercise: looping MP4 demo (WebP poster + JPG
  * placeholder while it loads, GIF fallback if the MP4 fails), muscle badges
  * and step-by-step instructions from the exercise
@@ -156,9 +238,15 @@ export function ExerciseDetailModal({
   altName,
   mediaViewTransitionName,
   workoutLog,
+  howToSteps,
+  notes,
   onClose,
 }: ExerciseDetailModalProps) {
   const media = getExerciseMedia(exerciseId);
+  // Biserie/triserie: one demo per movement. Dataset muscles/steps would
+  // describe only the first movement, so they are skipped for these.
+  const [parts] = useState(() => getExerciseMediaParts(exerciseId));
+  const isMultiMovement = parts.length > 1;
   const { lang, setLang } = useLanguage();
   const t = STRINGS[lang];
   // In EN mode show the catalog's English techName as the title
@@ -167,9 +255,6 @@ export function ExerciseDetailModal({
   const displayAltName = lang === "en" ? undefined : altName;
 
   const [mounted, setMounted] = useState(false);
-  const [gifLoaded, setGifLoaded] = useState(false);
-  // MP4 failed (missing transcode, unsupported codec...): fall back to the GIF.
-  const [videoFailed, setVideoFailed] = useState(false);
   const [libraryExercise, setLibraryExercise] = useState<LibraryExercise | null>(null);
   const [libraryState, setLibraryState] = useState<"loading" | "ready" | "error">("loading");
 
@@ -197,7 +282,7 @@ export function ExerciseDetailModal({
   // Lazy-load the exercise library (fetched once per session, cached in the
   // service) and resolve this exercise by its dataset id.
   useEffect(() => {
-    const datasetId = media ? extractDatasetId(media.image) : undefined;
+    const datasetId = media && !isMultiMovement ? extractDatasetId(media.image) : undefined;
     if (!datasetId) {
       setLibraryState("error");
       return;
@@ -216,7 +301,9 @@ export function ExerciseDetailModal({
     return () => {
       cancelled = true;
     };
-  }, [media]);
+    // media is a fresh object each render; its image URL identifies it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media?.image, isMultiMovement]);
 
   if (!mounted) return null;
 
@@ -231,6 +318,9 @@ export function ExerciseDetailModal({
   const showAtlas = muscles.length > 0 && hasAtlasRegion(muscles);
   const atlasView = showAtlas ? pickAtlasView(atlasPrimary, atlasSecondary) : "front";
   const steps = libraryExercise ? getInstructionSteps(libraryExercise, lang) : [];
+  const howTo =
+    howToSteps && howToSteps.length > 0 && (lang === "es" || steps.length === 0) ? howToSteps : [];
+  const trainerNotes = notes?.trim() ? notes : "";
 
   // "Fuerza" mini-chart: last 8 sessions max weight (pure SVG, no chart lib).
   const sessionMaxes = workoutLog ? getSessionMaxes(workoutLog, exerciseId, 8) : [];
@@ -302,59 +392,53 @@ export function ExerciseDetailModal({
         </div>
 
         {/* Media: Gymvisual GIFs have a white background, so the container is white */}
-        {media && (
+        {isMultiMovement ? (
           <div
-            className="relative bg-white aspect-square w-full max-h-[45vh] shrink-0"
+            className={`grid ${parts.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-px bg-gray-800 shrink-0`}
             style={mediaViewTransitionName ? { viewTransitionName: mediaViewTransitionName } : undefined}
           >
-            {/* Static export: plain <img>/<video>, not next/image. JPG is already cached from the thumb. */}
-            <img
-              src={media.image}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-contain"
-            />
-            {!videoFailed ? (
-              /* MP4 transcode (85-95% lighter than the GIF), WebP first frame as poster. */
-              <video
-                src={media.mp4}
-                poster={media.poster}
-                autoPlay
-                loop
-                muted
-                playsInline
-                aria-label={name}
-                data-testid="exercise-video"
-                onLoadedData={() => setGifLoaded(true)}
-                onError={() => setVideoFailed(true)}
-                className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
-                  gifLoaded ? "opacity-100" : "opacity-0"
-                }`}
-              />
-            ) : (
-              /* GIF fallback when the MP4 cannot be loaded/played. */
-              <img
-                src={media.gif}
-                alt={name}
-                onLoad={() => setGifLoaded(true)}
-                className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
-                  gifLoaded ? "opacity-100" : "opacity-0"
-                }`}
-              />
-            )}
-            {!gifLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div
-                  data-testid="gif-spinner"
-                  className="w-8 h-8 border-2 border-gray-300 border-t-gray-700 rounded-full animate-spin"
-                />
-              </div>
-            )}
+            {parts.map((part) => (
+              <figure key={part.label} className="bg-gray-900">
+                <div className="relative bg-white aspect-square w-full">
+                  <ExerciseVideo media={part.media} name={part.label} />
+                </div>
+                <figcaption className="px-2 py-1.5 text-xs text-gray-300 leading-tight">{part.label}</figcaption>
+              </figure>
+            ))}
           </div>
+        ) : (
+          media && (
+            <div
+              className="relative bg-white aspect-square w-full max-h-[45vh] shrink-0"
+              style={mediaViewTransitionName ? { viewTransitionName: mediaViewTransitionName } : undefined}
+            >
+              <ExerciseVideo media={media} name={name} />
+            </div>
+          )
         )}
 
         {/* Details (scrollable) */}
         <div className="overflow-y-auto p-4 space-y-4">
+          {howTo.length > 0 && (
+            <section>
+              <h3 className="text-white font-semibold text-sm mb-2">{t.howTo}</h3>
+              <ol className="list-decimal list-inside space-y-1.5 text-gray-300 text-sm leading-relaxed">
+                {howTo.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {trainerNotes && (
+            <section>
+              <h3 className="text-white font-semibold text-sm mb-2">{t.trainerNotes}</h3>
+              <p data-testid="trainer-notes" className="text-gray-300 text-sm leading-relaxed whitespace-pre-line">
+                {trainerNotes}
+              </p>
+            </section>
+          )}
+
           {/* Fuerza trend from the workout log (idea #10) */}
           {sessionMaxes.length > 0 && (
             <section data-testid="strength-trend">
@@ -432,7 +516,7 @@ export function ExerciseDetailModal({
             </section>
           )}
 
-          {libraryState !== "loading" && steps.length > 0 && (
+          {libraryState !== "loading" && steps.length > 0 && howTo.length === 0 && (
             <section>
               <h3 className="text-white font-semibold text-sm mb-2">{t.instructions}</h3>
               <ol className="list-decimal list-inside space-y-1.5 text-gray-300 text-sm leading-relaxed">

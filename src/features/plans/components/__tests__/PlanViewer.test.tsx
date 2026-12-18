@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { PlanViewer } from "../PlanViewer";
 import { progressService } from "../../services/progress-service";
 import { createMockProfile } from "@/test/mocks/supabase";
+import { RETO_PLAN_DATA } from "@/features/reto/retoPlan";
 
 // Mock next/navigation
 const mockBack = vi.fn();
@@ -18,6 +19,13 @@ vi.mock("next/navigation", () => ({
 const mockUseAuth = vi.fn();
 vi.mock("@/features/auth", () => ({
   useAuth: () => mockUseAuth(),
+}));
+
+// Mock useSubscription (default: no subscription -> plan expiry applies)
+const mockUseSubscription = vi.fn();
+vi.mock("@/features/subscription", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/subscription")>()),
+  useSubscription: () => mockUseSubscription(),
 }));
 
 // Mock workout/meal generators
@@ -150,6 +158,68 @@ describe("PlanViewer", () => {
     window.localStorage.clear();
     mockUseAuth.mockReturnValue({
       profile: createMockProfile({ has_active_subscription: true }),
+    });
+    mockUseSubscription.mockReturnValue({ subscription: null, hasActiveSubscription: false });
+  });
+
+  describe("Days left (Reto 60: subscription ends before the 1-year plan row)", () => {
+    const retoPlan = () =>
+      createMockPlan({
+        planData: RETO_PLAN_DATA,
+        expiresAt: new Date("2027-12-18T00:00:00-05:00"),
+        daysRemaining: 364,
+      });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-17T20:00:00-05:00"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows 63 days left on 2026-12-17, not 364", () => {
+      mockUseSubscription.mockReturnValue({
+        subscription: { end_date: "2027-02-17T23:59:59-05:00" },
+        hasActiveSubscription: true,
+      });
+      render(<PlanViewer plan={retoPlan()} />);
+
+      expect(screen.getByText("63 días")).toBeInTheDocument();
+      expect(screen.queryByText("364 días")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Tu plan vence en/)).not.toBeInTheDocument();
+    });
+
+    it("warns when the subscription ends within the week", () => {
+      mockUseSubscription.mockReturnValue({
+        subscription: { end_date: "2026-12-22T20:00:00-05:00" },
+        hasActiveSubscription: true,
+      });
+      render(<PlanViewer plan={retoPlan()} />);
+
+      expect(screen.getByText("5 días")).toBeInTheDocument();
+      expect(screen.getByText(/Tu plan vence en 5 días/)).toBeInTheDocument();
+    });
+
+    it("offers Fase 2 from the subscription end, not the 1-year plan row", () => {
+      mockUseSubscription.mockReturnValue({
+        subscription: { end_date: "2026-12-22T20:00:00-05:00" },
+        hasActiveSubscription: true,
+      });
+      render(
+        <PlanViewer
+          plan={createMockPlan({ expiresAt: new Date("2027-12-18T00:00:00-05:00"), daysRemaining: 364 })}
+        />
+      );
+
+      expect(screen.getByRole("heading", { level: 2, name: /fase 2/i })).toBeInTheDocument();
+    });
+
+    it("keeps the plan expiry when there is no subscription", () => {
+      render(<PlanViewer plan={retoPlan()} />);
+
+      expect(screen.getByText("364 días")).toBeInTheDocument();
+      expect(screen.queryByText(/Tu plan vence en/)).not.toBeInTheDocument();
     });
   });
 
