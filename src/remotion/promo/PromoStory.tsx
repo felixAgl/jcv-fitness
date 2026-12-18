@@ -1,16 +1,17 @@
 import { AbsoluteFill, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { CAPTIONS, COLORS, CTA_FROM, PLANS, PRICE_FROM, PRICE_TO, SHOTS, SITE } from "./script";
 import {
-  CAPTIONS,
-  COLORS,
-  CTA_FROM,
-  PLANS,
-  PRICE_FROM,
-  PRICE_TO,
-  SHOTS,
-  SITE,
-  type Shot,
-} from "./script";
-import { BODY, DISPLAY, Plates, PopLines, SubLine, fitSize, useFonts } from "./parts";
+  BODY,
+  Backdrop,
+  DISPLAY,
+  Inset,
+  PopLines,
+  SubLine,
+  Voiceover,
+  fitSize,
+  useFonts,
+  useInsetShow,
+} from "./parts";
 
 // Instagram Stories safe area: keep text and faces out of the top 250 px
 // (progress bar, handle) and the bottom 340 px (reply bar).
@@ -19,36 +20,18 @@ const SAFE_BOTTOM = 1920 - 340;
 const SIDE = 90;
 const TEXT_W = 1080 - SIDE * 2;
 
-function zoneAt(frame: number) {
-  return CAPTIONS.find((c) => frame >= c.from && frame < c.to)?.zone ?? "low";
-}
+// Footage card, set into the top-right corner of the safe area. The type
+// owns the lower half of the frame.
+const INSET = { x: 1080 - SIDE + 10 - 560, y: SAFE_TOP + 30, w: 560, h: 680 };
 
-// Low captions want the face in the upper half; high captions, lower.
-const faceTarget = (shot: Shot) => (zoneAt(shot.from) === "low" ? 560 : 1020);
-
-function StoryCaption({
-  lines,
-  sub,
-  zone,
-  instant,
-}: {
-  lines: string[];
-  sub?: string;
-  zone: "high" | "low";
-  instant: boolean;
-}) {
-  const size = fitSize(lines, TEXT_W, 168);
+function StoryCaption({ lines, sub, instant }: { lines: string[]; sub?: string; instant: boolean }) {
+  const size = fitSize(lines, TEXT_W, 150);
   return (
     <AbsoluteFill
-      style={{
-        padding: `0 ${SIDE}px`,
-        justifyContent: zone === "high" ? "flex-start" : "flex-end",
-        paddingTop: zone === "high" ? SAFE_TOP + 60 : 0,
-        paddingBottom: zone === "low" ? 1920 - SAFE_BOTTOM + 30 : 0,
-      }}
+      style={{ padding: `0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 40 }}
     >
       <PopLines lines={lines} size={size} align="left" instant={instant} />
-      {sub ? <SubLine text={sub} size={50} /> : null}
+      {sub ? <SubLine text={sub} size={48} /> : null}
     </AbsoluteFill>
   );
 }
@@ -146,17 +129,17 @@ function StoryCta() {
   const pill = spring({ frame: frame - 10, fps, config: { damping: 14, stiffness: 200 } });
   return (
     <AbsoluteFill
-      style={{ padding: `0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 30 }}
+      style={{ padding: `0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 40 }}
     >
-      <PopLines lines={["CREA", "TU *PLAN*"]} size={220} align="left" />
-      <div style={{ display: "flex", alignItems: "center", gap: 28, marginTop: 34 }}>
+      <PopLines lines={["CREA", "TU *PLAN*"]} size={170} align="left" />
+      <div style={{ display: "flex", alignItems: "center", gap: 28, marginTop: 30 }}>
         <div
           style={{
             background: COLORS.cyan,
             color: "#000",
             fontFamily: DISPLAY,
-            fontSize: 64,
-            padding: "14px 34px 10px",
+            fontSize: 60,
+            padding: "12px 32px 8px",
             borderRadius: 999,
             transform: `scale(${pill})`,
             transformOrigin: "left center",
@@ -170,35 +153,55 @@ function StoryCta() {
   );
 }
 
+function Wordmark() {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: SIDE,
+        top: SAFE_TOP + 40,
+        fontFamily: DISPLAY,
+        fontSize: 44,
+        lineHeight: 1.05,
+        letterSpacing: 6,
+        color: COLORS.text,
+      }}
+    >
+      JCV
+      <br />
+      <span style={{ color: COLORS.cyan }}>FITNESS</span>
+    </div>
+  );
+}
+
 export function PromoStory() {
   useFonts();
   const frame = useCurrentFrame();
-  // Darken the lower frame under low captions, the upper frame under high.
-  const priceOrCta = frame >= PRICE_FROM;
-  const zone = zoneAt(frame);
-  const topDark = !priceOrCta && zone === "high" ? 0.75 : 0.55;
-  const bottomDark = priceOrCta || zone === "low" ? 0.85 : 0.45;
+  const show = useInsetShow();
+  const prices = frame >= PRICE_FROM && frame < CTA_FROM;
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
-      <AbsoluteFill>
-        <Plates shots={SHOTS} width={1210} frameWidth={1080} frameHeight={1920} faceTarget={faceTarget} maxGap={220} />
-        <AbsoluteFill
-          style={{
-            background: `linear-gradient(180deg, rgba(0,0,0,${topDark}) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 50%, rgba(0,0,0,${bottomDark}) 88%)`,
-          }}
-        />
-        {CAPTIONS.map((c) => (
-          <Sequence key={c.from} from={c.from} durationInFrames={c.to - c.from}>
-            <StoryCaption lines={c.lines} sub={c.sub} zone={c.zone} instant={c.from === 0} />
-          </Sequence>
-        ))}
-        <Sequence from={PRICE_FROM} durationInFrames={PRICE_TO - PRICE_FROM}>
-          <StoryPrices />
+      <Voiceover />
+      <Backdrop shots={SHOTS} frameWidth={1080} frameHeight={1920} />
+      {/* Settle the backdrop and give the type a dark floor. */}
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0.45) 45%, rgba(10,10,10,${prices ? 0.75 : 0.85}) 75%)`,
+        }}
+      />
+      <Inset shots={SHOTS} {...INSET} show={show} />
+      {frame < PRICE_FROM ? <Wordmark /> : null}
+      {CAPTIONS.map((c) => (
+        <Sequence key={c.from} from={c.from} durationInFrames={c.to - c.from}>
+          <StoryCaption lines={c.lines} sub={c.sub} instant={c.from === 0} />
         </Sequence>
-        <Sequence from={CTA_FROM}>
-          <StoryCta />
-        </Sequence>
-      </AbsoluteFill>
+      ))}
+      <Sequence from={PRICE_FROM} durationInFrames={PRICE_TO - PRICE_FROM}>
+        <StoryPrices />
+      </Sequence>
+      <Sequence from={CTA_FROM}>
+        <StoryCta />
+      </Sequence>
     </AbsoluteFill>
   );
 }

@@ -1,13 +1,24 @@
 import { AbsoluteFill, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { CAPTIONS, COLORS, CTA_FROM, PLANS, PRICE_FROM, PRICE_TO, SHOTS, SITE } from "./script";
-import { BODY, DISPLAY, Plates, PopLines, SubLine, fitSize, useFonts } from "./parts";
+import {
+  BODY,
+  Backdrop,
+  DISPLAY,
+  Inset,
+  PopLines,
+  SubLine,
+  Voiceover,
+  fitSize,
+  useFonts,
+  useInsetShow,
+} from "./parts";
 
-// Split layout: type panel on the left, the vertical footage as a tall
-// panel on the right (no blurred letterbox).
-const PANEL_X = 1000;
-const PANEL_W = 1920 - PANEL_X;
+// Type leads across the left two thirds; the footage is a framed card set
+// into the lower-right corner over a blurred, dimmed copy of itself.
+const PANEL_X = 1180;
 const PAD = 110;
 const TEXT_W = PANEL_X - PAD * 2;
+const INSET = { x: 1920 - 120 - 500, y: 1080 - 100 - 700, w: 500, h: 700 };
 
 function WideCaption({ lines, sub, instant }: { lines: string[]; sub?: string; instant: boolean }) {
   const size = fitSize(lines, TEXT_W, 176);
@@ -141,23 +152,23 @@ function Wordmark() {
 export function PromoWide() {
   useFonts();
   const frame = useCurrentFrame();
+  const show = useInsetShow();
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
-      {/* Faint cool glow so the type panel is not flat black. */}
+      <Voiceover />
+      <Backdrop shots={SHOTS} frameWidth={1920} frameHeight={1080} />
+      {/* Dark under the type, the backdrop breathing through on the right. */}
       <AbsoluteFill
         style={{
-          width: PANEL_X + 200,
-          background: "radial-gradient(ellipse at 20% 55%, rgba(34,211,238,0.07) 0%, rgba(10,10,10,0) 60%)",
+          background: `linear-gradient(90deg, rgba(10,10,10,0.88) 0%, rgba(10,10,10,0.78) 45%, rgba(10,10,10,0.45) 100%)`,
         }}
       />
-      <div style={{ position: "absolute", left: PANEL_X, top: 0, width: PANEL_W, height: 1080, overflow: "hidden" }}>
-        <Plates shots={SHOTS} width={PANEL_W} frameWidth={PANEL_W} frameHeight={1080} faceTarget={() => 420} />
-        <AbsoluteFill
-          style={{
-            background: `linear-gradient(90deg, ${COLORS.bg} 0%, rgba(10,10,10,0) 22%), linear-gradient(0deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 30%)`,
-          }}
-        />
-      </div>
+      <AbsoluteFill
+        style={{
+          background: "radial-gradient(ellipse at 20% 55%, rgba(34,211,238,0.06) 0%, rgba(10,10,10,0) 60%)",
+        }}
+      />
+      <Inset shots={SHOTS} {...INSET} show={show} />
       <Wordmark />
       {frame < CTA_FROM ? (
         <div

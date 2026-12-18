@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import {
   AbsoluteFill,
   Freeze,
+  Html5Audio,
   OffthreadVideo,
   Sequence,
   cancelRender,
@@ -13,7 +14,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { COLORS, type Shot } from "./script";
+import { COLORS, CTA_FROM, PLATE_DIR, PRICE_FROM, VO_TRACK, type Shot } from "./script";
 
 export const DISPLAY = "Anton, Impact, sans-serif";
 export const BODY = "'DM Sans', Arial, sans-serif";
@@ -138,6 +139,7 @@ function Plate({
   frameHeight,
   faceTarget,
   maxGap,
+  filter,
 }: {
   shot: Shot;
   width: number;
@@ -145,6 +147,7 @@ function Plate({
   frameHeight: number;
   faceTarget: number;
   maxGap: number;
+  filter?: string;
 }) {
   const frame = useCurrentFrame();
   const h = width * (16 / 9);
@@ -156,7 +159,7 @@ function Plate({
   const played = shot.dur - (shot.freeze ?? 0);
   const video = (
     <OffthreadVideo
-      src={staticFile(`plates/${shot.src}.mp4`)}
+      src={staticFile(`${PLATE_DIR}/${shot.src}.mp4`)}
       muted
       trimBefore={shot.trim}
       style={{ width, height: h, display: "block" }}
@@ -173,7 +176,7 @@ function Plate({
           height: h,
           transform: `scale(${scale})`,
           transformOrigin: `50% ${shot.faceY * 100}%`,
-          filter: shot.dim ? "brightness(0.38) saturate(0.8)" : undefined,
+          filter: [filter, shot.dim ? "brightness(0.6)" : ""].join(" ").trim() || undefined,
           WebkitMaskImage: feather,
           maskImage: feather,
         }}
@@ -200,6 +203,7 @@ export function Plates({
   frameHeight,
   faceTarget,
   maxGap = 0,
+  filter,
 }: {
   shots: Shot[];
   width: number;
@@ -207,6 +211,8 @@ export function Plates({
   frameHeight: number;
   faceTarget: (shot: Shot) => number;
   maxGap?: number;
+  /** CSS filter for every plate (the backdrop blurs and dims). */
+  filter?: string;
 }) {
   return (
     <>
@@ -219,9 +225,103 @@ export function Plates({
             frameHeight={frameHeight}
             faceTarget={faceTarget(shot)}
             maxGap={maxGap}
+            filter={filter}
           />
         </Sequence>
       ))}
     </>
   );
+}
+
+/**
+ * The footage as atmosphere: the same plates, cover-scaled, blurred and
+ * dimmed behind everything so the frame is never flat black.
+ */
+export function Backdrop({
+  shots,
+  frameWidth,
+  frameHeight,
+}: {
+  shots: Shot[];
+  frameWidth: number;
+  frameHeight: number;
+}) {
+  // Cover the frame, plus margin so the blur never shows a soft edge.
+  const width = Math.max(frameWidth, frameHeight * (9 / 16)) * 1.12;
+  return (
+    <AbsoluteFill style={{ opacity: 0.75 }}>
+      <Plates
+        shots={shots}
+        width={width}
+        frameWidth={frameWidth}
+        frameHeight={frameHeight}
+        faceTarget={() => frameHeight * 0.4}
+        filter="blur(36px) brightness(0.7) saturate(0.8)"
+      />
+    </AbsoluteFill>
+  );
+}
+
+/**
+ * The footage as a supporting element: a framed card set into a corner.
+ * `show` (0-1) fades and settles it in and out.
+ */
+export function Inset({
+  shots,
+  x,
+  y,
+  w,
+  h,
+  show = 1,
+}: {
+  shots: Shot[];
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  show?: number;
+}) {
+  if (show <= 0) return null;
+  // Plate a little wider than the card so the push-in never shows edges.
+  const plateW = Math.max(w, h * (9 / 16)) * 1.08;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: x,
+        top: y,
+        width: w,
+        height: h,
+        borderRadius: 28,
+        overflow: "hidden",
+        opacity: show,
+        transform: `translateY(${(1 - show) * 30}px) scale(${0.96 + 0.04 * show})`,
+        boxShadow: "0 30px 80px rgba(0,0,0,0.55)",
+        outline: `2px solid ${COLORS.border}`,
+        outlineOffset: -2,
+      }}
+    >
+      <Plates shots={shots} width={plateW} frameWidth={w} frameHeight={h} faceTarget={() => h * 0.36} />
+      {/* Thin cyan rule on the card's inner edge ties it to the type. */}
+      <AbsoluteFill style={{ borderLeft: `4px solid ${COLORS.cyan}`, borderRadius: 28, opacity: 0.9 }} />
+    </div>
+  );
+}
+
+/** Voiceover (built by make-vo.mjs into the assets folder). */
+export function Voiceover() {
+  return <Html5Audio src={staticFile(VO_TRACK)} />;
+}
+
+/** Inset visibility: on through the story, off for the prices, back for the CTA. */
+export function useInsetShow() {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  if (frame < CTA_FROM) {
+    return interpolate(frame, [PRICE_FROM, PRICE_FROM + 8], [1, 0], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+  }
+  return spring({ frame: frame - CTA_FROM, fps, config: { damping: 18, stiffness: 160 } });
 }
