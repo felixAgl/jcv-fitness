@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
-import { RETO_NUTRITION as N } from "./retoNutrition";
+import { RETO_NUTRITION_WEEKS, currentRetoWeekIndex } from "./retoNutrition";
+import { retoStatus } from "./reto";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -27,8 +30,26 @@ function List({ items, ok = true }: { items: string[]; ok?: boolean }) {
 
 /** The Reto 60 Pro Max nutrition guide, shown in the "Comidas" tab of the V.I.P ONE plan. */
 export function RetoNutritionGuide({ name }: { name?: string | null }) {
+  const [weekIndex, setWeekIndex] = useState(() => currentRetoWeekIndex(retoStatus().day));
+  const N = RETO_NUTRITION_WEEKS[weekIndex];
   return (
     <div className="space-y-4">
+      <div role="tablist" aria-label="Semana del plan" className="flex gap-2">
+        {RETO_NUTRITION_WEEKS.map((w, i) => (
+          <button
+            key={w.week}
+            type="button"
+            role="tab"
+            aria-selected={i === weekIndex}
+            onClick={() => setWeekIndex(i)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              i === weekIndex ? "bg-accent-cyan text-black" : "bg-gray-800 text-gray-400 hover:bg-gray-700"
+            }`}
+          >
+            {w.week}
+          </button>
+        ))}
+      </div>
       <header className="bg-gray-900/50 rounded-xl p-5 border border-accent-cyan/30">
         <h2 className="text-xl md:text-2xl font-bold text-white">{N.title}</h2>
         <p className="text-accent-cyan font-medium">{N.subtitle}</p>
@@ -60,7 +81,7 @@ export function RetoNutritionGuide({ name }: { name?: string | null }) {
         <p className="text-gray-500 text-xs mt-3">P = proteína · CH = carbohidrato · G = grasa. Elige cualquier alimento de cada grupo.</p>
       </Section>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {N.macros.map((group) => (
           <Section key={group.code} title={`${group.title} (${group.code})`}>
             <table className="w-full text-sm">
@@ -103,9 +124,16 @@ export function RetoNutritionGuide({ name }: { name?: string | null }) {
       </Section>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Section title="En ayunas">
-          <p className="text-gray-300 text-sm leading-relaxed">{N.fasting}</p>
-        </Section>
+        {N.fasting && (
+          <Section title="En ayunas">
+            <p className="text-gray-300 text-sm leading-relaxed">{N.fasting}</p>
+          </Section>
+        )}
+        {N.afterMeal1 && (
+          <Section title="Después de la comida 1">
+            <p className="text-gray-300 text-sm leading-relaxed">{N.afterMeal1}</p>
+          </Section>
+        )}
         <Section title="Suplementación">
           <p className="text-gray-300 text-sm leading-relaxed">{N.supplements}</p>
         </Section>
