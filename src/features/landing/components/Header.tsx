@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/components/ui";
@@ -45,11 +45,20 @@ function LanguageToggle() {
   );
 }
 
+const subscribeNoop = () => () => {};
+
 export function Header() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  // /?login=1 (used by /login and the auth error pages) opens the login modal.
+  const loginRequested = useSyncExternalStore(
+    subscribeNoop,
+    () => new URLSearchParams(window.location.search).get("login") === "1",
+    () => false
+  );
+  const [loginParamDismissed, setLoginParamDismissed] = useState(false);
   const { isAuthenticated, signOut } = useAuth();
   const { lang } = useLanguage();
   const t = LANDING_STRINGS[lang].header;
@@ -62,6 +71,7 @@ export function Header() {
 
   const handleAuthSuccess = () => {
     setShowAuth(false);
+    setLoginParamDismissed(true);
     router.push("/dashboard");
   };
 
@@ -76,6 +86,8 @@ export function Header() {
     setShowAuth(true);
     setIsOpen(false);
   };
+
+  const authOpen = showAuth || (loginRequested && !isAuthenticated && !loginParamDismissed);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
@@ -229,9 +241,12 @@ export function Header() {
       </div>
 
       <AuthModal
-        isOpen={showAuth}
-        onClose={() => setShowAuth(false)}
-        defaultMode={authMode}
+        isOpen={authOpen}
+        onClose={() => {
+          setShowAuth(false);
+          setLoginParamDismissed(true);
+        }}
+        defaultMode={showAuth ? authMode : "login"}
         onSuccess={handleAuthSuccess}
       />
     </header>
