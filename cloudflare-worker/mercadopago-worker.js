@@ -28,17 +28,37 @@ const ALLOWED_ORIGINS = [
 // Amount (COP, no decimals) -> plan. This is the SINGLE SOURCE OF TRUTH for
 // valid prices. A transaction_amount that is not an exact key here is rejected.
 const PLAN_CONFIG = {
+  450000: { type: 'PLAN_BASICO', days: 40 },
+  1000000: { type: 'PLAN_PRO', days: 40 },
+  1800000: { type: 'PLAN_PREMIUM', days: 40 },
+  // Prices before 2026-12-18: a checkout opened before the price change can be
+  // paid after it, and must still grant its plan. planForPayment() honors them
+  // only for payments created before LEGACY_PRICE_CUTOFF; delete these rows after it.
   49900: { type: 'PLAN_BASICO', days: 40 },
   89900: { type: 'PLAN_PRO', days: 40 },
   149900: { type: 'PLAN_PREMIUM', days: 40 },
 };
 
+const LEGACY_AMOUNTS = new Set([49900, 89900, 149900]);
+const LEGACY_PRICE_CUTOFF = Date.parse('2026-12-25T00:00:00-05:00');
+
+/** Plan granted by a payment, or null. Old prices count only for payments created before the cutoff. */
+export function planForPayment(payment) {
+  const planConfig = PLAN_CONFIG[payment.transaction_amount];
+  if (!planConfig) return null;
+  if (LEGACY_AMOUNTS.has(payment.transaction_amount)) {
+    const created = Date.parse(payment.date_created || '');
+    if (!(created < LEGACY_PRICE_CUTOFF)) return null;
+  }
+  return planConfig;
+}
+
 // Reverse map: planType -> server-side price. Used to derive unit_price during
 // preference creation so the client can NEVER dictate the amount charged.
 const PLAN_PRICES = {
-  PLAN_BASICO: 49900,
-  PLAN_PRO: 89900,
-  PLAN_PREMIUM: 149900,
+  PLAN_BASICO: 450000,
+  PLAN_PRO: 1000000,
+  PLAN_PREMIUM: 1800000,
 };
 
 // Currency is fixed for this business; never trust a client-supplied currency.
@@ -691,7 +711,7 @@ async function activateSubscription(payment, env, webhookLogId) {
 
   // #2/#8 amount: must be an EXACT recognized plan price. No PLAN_BASICO fallback.
   const amount = payment.transaction_amount;
-  const planConfig = PLAN_CONFIG[amount];
+  const planConfig = planForPayment(payment);
   if (!planConfig) {
     throw new WorkerError(
       `Rejected: transaction_amount ${amount} is not a recognized plan price`,
@@ -993,7 +1013,7 @@ async function reconcilePayments(env) {
       // activating unrelated MP payments on the same account, or payments with a
       // tampered/unexpected amount.
       const ref = payment.external_reference || '';
-      if (!ref.startsWith('JCV-') || !PLAN_CONFIG[payment.transaction_amount]) {
+      if (!ref.startsWith('JCV-') || !planForPayment(payment)) {
         continue;
       }
 

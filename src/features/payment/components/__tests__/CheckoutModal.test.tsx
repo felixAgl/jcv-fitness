@@ -332,7 +332,7 @@ describe("CheckoutModal", () => {
         />
       );
 
-      expect(screen.getByText("JCV Fitness - Plan Premium")).toBeInTheDocument();
+      expect(screen.getByText("JCV Fitness - Plan Elite")).toBeInTheDocument();
     });
   });
 

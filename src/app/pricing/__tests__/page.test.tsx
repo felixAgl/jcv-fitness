@@ -69,7 +69,7 @@ describe("PricingPage", () => {
 
       expect(screen.getByText("Basico")).toBeInTheDocument();
       expect(screen.getByText("Pro")).toBeInTheDocument();
-      expect(screen.getByText("Premium")).toBeInTheDocument();
+      expect(screen.getByText("Elite")).toBeInTheDocument();
     });
 
     it("should show 'Mas popular' badge on Pro plan", async () => {

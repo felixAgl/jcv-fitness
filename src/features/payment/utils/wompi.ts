@@ -179,18 +179,18 @@ export async function checkTransactionStatus(transactionId: string): Promise<{
 export const JCV_PRODUCTS_COP = {
   PLAN_BASICO: {
     name: "JCV Fitness - Plan Basico",
-    description: "Plan de alimentacion 7 dias + Rutina de entrenamiento casa + Acceso a la app + Soporte por email",
-    amountInCents: 4990000, // $49,900 COP
+    description: "Plan de alimentacion personalizado + Rutina gimnasio + casa con videos + Acceso a la app + Soporte por email",
+    amountInCents: 45000000, // $450.000 COP
   },
   PLAN_PRO: {
     name: "JCV Fitness - Plan Pro",
-    description: "Plan de alimentacion personalizado + Rutina gimnasio + casa + Videos de ejercicios + Soporte prioritario + Seguimiento semanal",
-    amountInCents: 8990000, // $89,900 COP
+    description: "Todo lo del plan Basico + Coaching 1 a 1 con Juan Camilo por WhatsApp cada semana + Revision de tu tecnica por video + Ajustes de tu plan cada mes + Soporte prioritario",
+    amountInCents: 100000000, // $1.000.000 COP
   },
   PLAN_PREMIUM: {
-    name: "JCV Fitness - Plan Premium",
-    description: "Todo lo del plan Pro + Coaching 1 a 1 + Ajustes mensuales + Acceso a comunidad VIP + Garantia de resultados",
-    amountInCents: 14990000, // $149,900 COP
+    name: "JCV Fitness - Plan Elite",
+    description: "Todo lo del plan Pro + Sesiones presenciales con Juan Camilo + Prioridad en la agenda + Acceso a comunidad VIP",
+    amountInCents: 180000000, // $1.800.000 COP
   },
 };
 

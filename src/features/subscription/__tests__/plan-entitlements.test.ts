@@ -40,9 +40,9 @@ const premiumVideos = VIDEO_TUTORIALS.filter((t) => t.isPremium);
 const freeVideos = VIDEO_TUTORIALS.filter((t) => !t.isPremium);
 
 describe("Plan entitlements: plan catalogue", () => {
-  it("offers exactly Basico, Pro, Premium in that order", () => {
+  it("offers exactly Basico, Pro, Elite in that order", () => {
     expect(SUBSCRIPTION_PLANS.map((p) => p.id)).toEqual(["PLAN_BASICO", "PLAN_PRO", "PLAN_PREMIUM"]);
-    expect(SUBSCRIPTION_PLANS.map((p) => p.name)).toEqual(["Basico", "Pro", "Premium"]);
+    expect(SUBSCRIPTION_PLANS.map((p) => p.name)).toEqual(["Basico", "Pro", "Elite"]);
   });
 
   it("every plan is sold as one month", () => {
