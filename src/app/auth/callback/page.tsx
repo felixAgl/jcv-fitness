@@ -2,23 +2,35 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-
-type ErrorType = "pkce" | "expired" | "generic";
-
-interface AuthError {
-  type: ErrorType;
-  message: string;
-}
+import {
+  AuthErrorCard,
+  classifyAuthError,
+  type AuthErrorInfo,
+} from "@/features/auth/components/AuthErrorCard";
 
 function CallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [error, setError] = useState<AuthError | null>(null);
+  const [error, setError] = useState<AuthErrorInfo | null>(null);
 
   useEffect(() => {
+    const goToApp = () => {
+      // Check for stored redirect URL
+      const redirectTo = localStorage.getItem("auth_redirect") || "/dashboard";
+      localStorage.removeItem("auth_redirect");
+      router.replace(redirectTo);
+    };
+
     const handleCallback = async () => {
+      // Email templates link to {{ .RedirectTo }} (this page) with a token_hash,
+      // so staging and prod each keep their own origin. Verification lives on
+      // /auth/confirm, which works in any browser.
+      if (searchParams.get("token_hash")) {
+        router.replace(`/auth/confirm?${searchParams.toString()}`);
+        return;
+      }
+
       const supabase = createClient();
       if (!supabase) {
         setError({ type: "generic", message: "Supabase not initialized" });
@@ -30,103 +42,34 @@ function CallbackContent() {
       const errorDescription = searchParams.get("error_description");
 
       if (errorParam) {
-        setError({ type: "generic", message: errorDescription || "Error de autenticacion" });
+        setError(classifyAuthError(errorDescription || errorParam));
         return;
       }
 
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
-          // Check for PKCE error
-          if (error.message.includes("PKCE") || error.message.includes("code verifier")) {
-            setError({
-              type: "pkce",
-              message: "El enlace debe abrirse en el mismo navegador donde solicitaste el acceso.",
-            });
+          // detectSessionInUrl may have already exchanged this code during client
+          // init, which consumes the verifier and makes this second exchange fail.
+          // If a session exists, the login worked: do not show an error.
+          const { data } = await supabase.auth.getSession();
+          if (data?.session) {
+            goToApp();
             return;
           }
-          // Check for expired link
-          if (error.message.includes("expired") || error.message.includes("invalid")) {
-            setError({
-              type: "expired",
-              message: "El enlace ha expirado o ya fue utilizado.",
-            });
-            return;
-          }
-          setError({ type: "generic", message: error.message });
+          setError(classifyAuthError(error.message));
           return;
         }
       }
 
-      // Check for stored redirect URL
-      const redirectTo = localStorage.getItem("auth_redirect") || "/dashboard";
-      localStorage.removeItem("auth_redirect");
-      router.replace(redirectTo);
+      goToApp();
     };
 
     handleCallback();
   }, [router, searchParams]);
 
   if (error) {
-    const isPkceError = error.type === "pkce";
-    const isExpiredError = error.type === "expired";
-
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center p-4">
-        <div className="bg-gray-900 rounded-2xl border border-gray-800 p-8 max-w-md w-full text-center">
-          <div
-            className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
-              isPkceError ? "bg-orange-500/20" : "bg-red-500/20"
-            }`}
-          >
-            {isPkceError ? (
-              <svg className="w-8 h-8 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                />
-              </svg>
-            ) : (
-              <svg className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            )}
-          </div>
-          <h2 className="text-xl font-bold text-white mb-2">
-            {isPkceError ? "Navegador diferente detectado" : isExpiredError ? "Enlace expirado" : "Error de autenticacion"}
-          </h2>
-          <p className="text-gray-400 mb-6">{error.message}</p>
-
-          {isPkceError && (
-            <div className="bg-gray-800/50 rounded-lg p-4 mb-6 text-left">
-              <p className="text-sm text-gray-300 mb-2">Para iniciar sesion correctamente:</p>
-              <ol className="text-sm text-gray-400 space-y-1 list-decimal list-inside">
-                <li>Abre el enlace en el mismo navegador</li>
-                <li>O solicita un nuevo enlace desde este dispositivo</li>
-              </ol>
-            </div>
-          )}
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              href="/login"
-              className="px-6 py-3 bg-accent-cyan text-black font-bold rounded-xl hover:bg-accent-cyan/90 transition-colors"
-            >
-              Solicitar nuevo enlace
-            </Link>
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className="px-6 py-3 bg-gray-800 text-white font-bold rounded-xl hover:bg-gray-700 transition-colors"
-            >
-              Volver al inicio
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    return <AuthErrorCard error={error} />;
   }
 
   return (

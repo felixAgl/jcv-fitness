@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "vitest",
     "test:run": "vitest run",
+    "qa:routes": "node scripts/qa/check-routes.mjs",
     "video:dev": "remotion studio src/remotion/index.ts",
     "video:build": "remotion render src/remotion/index.ts PromoVideo out/promo.mp4",
     "video:build:vertical": "remotion render src/remotion/index.ts PromoVideoVertical out/promo-vertical.mp4",
