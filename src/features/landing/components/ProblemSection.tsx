@@ -23,12 +23,12 @@ export function ProblemSection() {
           {/* Before */}
           <div className="bg-card border border-gray-800 rounded-2xl overflow-hidden">
             {/* Photo */}
-            <div className="relative h-48 w-full bg-gray-800/40">
+            <div className="relative h-80 w-full bg-gray-800/40">
               <Image
                 src="/images/transformations/camilo-before.jpg"
                 alt={t.beforeAlt}
                 fill
-                className="object-cover object-top opacity-70"
+                className="object-cover object-[50%_8%] opacity-70"
                 sizes="(max-width: 768px) 100vw, 33vw"
                 unoptimized
               />
@@ -62,12 +62,12 @@ export function ProblemSection() {
           {/* After */}
           <div className="bg-card border border-accent-cyan/50 rounded-2xl overflow-hidden">
             {/* Photo */}
-            <div className="relative h-48 w-full bg-accent-cyan/10">
+            <div className="relative h-80 w-full bg-accent-cyan/10">
               <Image
                 src="/images/transformations/camilo-after.jpg"
                 alt={t.afterAlt}
                 fill
-                className="object-cover object-top opacity-80"
+                className="object-cover object-[50%_8%]"
                 sizes="(max-width: 768px) 100vw, 33vw"
                 unoptimized
               />
