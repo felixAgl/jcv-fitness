@@ -110,7 +110,7 @@ export function Header() {
                   className="relative px-4 py-1.5 text-black font-semibold bg-accent-cyan rounded-full hover:shadow-lg hover:shadow-accent-cyan/30 transition-all hover:scale-105"
                 >
                   {link.label}
-                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse motion-reduce:animate-none" />
                 </a>
               ) : (
                 <a
@@ -183,7 +183,7 @@ export function Header() {
                   onClick={() => setIsOpen(false)}
                 >
                   {link.label}
-                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse motion-reduce:animate-none" />
                 </a>
               ) : (
                 <a

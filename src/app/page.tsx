@@ -10,6 +10,7 @@ import {
   PDFShowcase,
   TransformationGallery,
   StickyCTABar,
+  ClosingCTA,
 } from "@/features/landing/components";
 import { PricingSection } from "@/features/payment/components";
 import { MealPlanSection } from "@/features/meal-plan/components";
@@ -27,7 +28,8 @@ function SectionDivider() {
 
 export default function Home() {
   return (
-    <>
+    // .landing scopes landing-only CSS (focus ring, anchor offset, CTA motion).
+    <div className="landing">
       <Header />
       <main>
         <Hero />
@@ -51,9 +53,11 @@ export default function Home() {
         <PricingSection />
         <SectionDivider />
         <FAQ />
+        <SectionDivider />
+        <ClosingCTA />
       </main>
       <Footer />
       <StickyCTABar />
-    </>
+    </div>
   );
 }

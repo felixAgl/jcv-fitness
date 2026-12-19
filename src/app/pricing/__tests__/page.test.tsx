@@ -58,6 +58,16 @@ describe("PricingPage", () => {
   });
 
   describe("Rendering", () => {
+    it("shows a USD reference price next to each COP price", () => {
+      mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, user: null });
+
+      render(<PricingPage />);
+
+      expect(screen.getByText("≈ US$125")).toBeInTheDocument();
+      expect(screen.getByText("≈ US$225")).toBeInTheDocument();
+      expect(screen.getByText("≈ US$375")).toBeInTheDocument();
+    });
+
     it("should render all subscription plans", async () => {
       mockUseAuth.mockReturnValue({
         isAuthenticated: false,

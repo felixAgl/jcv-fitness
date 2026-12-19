@@ -8,16 +8,19 @@ import { useLanguage } from "@/features/shared/hooks/useLanguage";
 import { LANDING_STRINGS } from "../i18n";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
 
+// Sections that already carry their own CTA; the bar hides over them so we
+// never show doubled CTAs.
+const HIDE_OVER_IDS = ["pricing", "closing-cta"];
+
 /**
  * Mobile-only sticky bottom CTA. Slides up once the user scrolls past the
- * hero (#hero) and hides while the pricing section (#pricing) is on screen,
- * so we never show doubled CTAs.
+ * hero (#hero) and hides while #pricing or #closing-cta is on screen.
  */
 export function StickyCTABar() {
   const { lang } = useLanguage();
   const t = LANDING_STRINGS[lang];
   const [pastHero, setPastHero] = useState(false);
-  const [pricingInView, setPricingInView] = useState(false);
+  const [ctaZoneInView, setCtaZoneInView] = useState(false);
 
   useEffect(() => {
     const cleanups: Array<() => void> = [];
@@ -41,20 +44,29 @@ export function StickyCTABar() {
       cleanups.push(() => window.removeEventListener("scroll", onScroll));
     }
 
-    const pricing = document.getElementById("pricing");
-    if (pricing) {
-      const pricingObserver = new IntersectionObserver(
-        ([entry]) => setPricingInView(entry.isIntersecting),
+    const zones = HIDE_OVER_IDS.map((id) => document.getElementById(id)).filter(
+      (el): el is HTMLElement => el !== null
+    );
+    if (zones.length > 0) {
+      const visibleZones = new Set<Element>();
+      const zoneObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) visibleZones.add(entry.target);
+            else visibleZones.delete(entry.target);
+          }
+          setCtaZoneInView(visibleZones.size > 0);
+        },
         { threshold: 0.1 }
       );
-      pricingObserver.observe(pricing);
-      cleanups.push(() => pricingObserver.disconnect());
+      zones.forEach((zone) => zoneObserver.observe(zone));
+      cleanups.push(() => zoneObserver.disconnect());
     }
 
     return () => cleanups.forEach((cleanup) => cleanup());
   }, []);
 
-  const visible = pastHero && !pricingInView;
+  const visible = pastHero && !ctaZoneInView;
 
   return (
     <div

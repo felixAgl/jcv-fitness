@@ -32,8 +32,8 @@ export function HowItWorks() {
                 )}
 
                 <div className="bg-card border border-gray-800 rounded-2xl p-8 text-center relative z-10 hover-lift hover:border-accent-cyan/40">
-                  <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-gradient-to-r from-accent-cyan to-blue-500 flex items-center justify-center glow-cyan-soft">
-                    <span className="font-display text-3xl text-white">{index + 1}</span>
+                  <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-accent-cyan flex items-center justify-center glow-cyan-soft">
+                    <span className="font-display text-3xl text-black">{index + 1}</span>
                   </div>
                   <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-accent-cyan/20 flex items-center justify-center">
                     <Icon className="w-6 h-6 text-accent-cyan" />
@@ -53,7 +53,7 @@ export function HowItWorks() {
           >
             {t.cta}
           </Link>
-          <p className="text-gray-500 mt-4 text-sm">{t.ctaNote}</p>
+          <p className="text-gray-400 mt-4 text-sm">{t.ctaNote}</p>
         </div>
       </div>
     </section>

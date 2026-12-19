@@ -388,3 +388,26 @@ h1, h2, h3 {
 .transformation-swiper .swiper-pagination {
   bottom: 0 !important;
 }
+
+/* ---------------------------------------------------------------------------
+ * Landing page only (scoped by the .landing wrapper in src/app/page.tsx).
+ * ------------------------------------------------------------------------- */
+
+/* One attention moment, not perpetual motion: the CTA bounces twice after
+ * the page settles, then rests. Reduced motion still sets animation: none. */
+.landing .btn-cta {
+  animation-delay: 1.2s;
+  animation-iteration-count: 2;
+}
+
+/* Visible keyboard focus on the dark background (WCAG 2.4.7). */
+.landing a:focus-visible,
+.landing button:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 3px;
+}
+
+/* Anchor jumps (#pricing, #meal-plan...) land below the fixed 4rem header. */
+.landing section[id] {
+  scroll-margin-top: 5rem;
+}
