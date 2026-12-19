@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card, CardHeader, CardTitle, CardContent } from "@/shared/components/ui";
 import { Check, ShieldCheck } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
+import { UsdPrice } from "./UsdPrice";
 import { CheckoutModal } from "./CheckoutModal";
 import { JCVLogoMini } from "@/shared/components/JCVLogo";
 import { useAuth, AuthModal } from "@/features/auth";
@@ -94,7 +95,7 @@ export function PricingSection() {
                   <div className="mt-4">
                     <span className="font-display text-4xl lg:text-5xl tracking-wide whitespace-nowrap">{plan.priceDisplay}</span>
                     <span className="text-foreground/60 ml-1">{t.perMonth}</span>
-                    <p className="text-sm text-foreground/60 mt-1">≈ {plan.priceUsdDisplay}</p>
+                    <UsdPrice amount={plan.priceUsdDisplay} />
                   </div>
                 </CardHeader>
                 <CardContent>

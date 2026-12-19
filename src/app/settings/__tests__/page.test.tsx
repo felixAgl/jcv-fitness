@@ -62,11 +62,14 @@ describe("SettingsPage", () => {
       expect(screen.getByText("john@example.com")).toBeInTheDocument();
     });
 
-    it("should show subscription status", async () => {
+    it.each([
+      ["PLAN_PRO", "Pro"],
+      ["PLAN_PREMIUM", "Elite"],
+    ] as const)("shows the public name for %s", (plan, name) => {
       const mockUser = createMockUser();
       const mockProfile = createMockProfile({
         has_active_subscription: true,
-        current_plan: "PLAN_PRO",
+        current_plan: plan,
       });
 
       mockUseAuth.mockReturnValue({
@@ -78,7 +81,7 @@ describe("SettingsPage", () => {
       render(<SettingsPage />);
 
       expect(screen.getByText("Suscripción activa")).toBeInTheDocument();
-      expect(screen.getByText("PRO")).toBeInTheDocument();
+      expect(screen.getByText(name)).toBeInTheDocument();
     });
 
     it("should show 'Sin suscripcion' when no active subscription", async () => {

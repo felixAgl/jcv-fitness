@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { useAuth, AuthModal } from "@/features/auth";
 import { SUBSCRIPTION_PLANS, type PlanType } from "@/features/subscription";
+import { UsdPrice } from "@/features/payment/components/UsdPrice";
 import { CheckoutModal } from "@/features/payment/components/CheckoutModal";
 import { Button, Card, CardHeader, CardTitle, CardContent } from "@/shared/components/ui";
 import { JCVLogoMini } from "@/shared/components/JCVLogo";
@@ -123,7 +124,7 @@ export default function PricingPage() {
                 <div className="mt-4">
                   <span className="text-4xl font-bold">{plan.priceDisplay}</span>
                   <span className="text-foreground/60 ml-1">COP/mes</span>
-                  <p className="text-sm text-foreground/60 mt-1">≈ {plan.priceUsdDisplay}</p>
+                  <UsdPrice amount={plan.priceUsdDisplay} />
                 </div>
               </CardHeader>
               <CardContent>

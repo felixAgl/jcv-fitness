@@ -86,9 +86,9 @@ export function PlanStatusCard() {
     const planData = plan.planData;
     // Only show the stats the plan defines: a trainer routine has no level or session length.
     const stats = [
-      planData.level && { label: "Nivel", value: TRANSLATIONS.levels[planData.level].slice(0, 4) },
-      planData.time > 0 && { label: "Sesion", value: `${planData.time}min` },
-      planData.duration && { label: "Duracion", value: TRANSLATIONS.durations[planData.duration].replace(/\s/g, "") },
+      planData.level && { label: "Nivel", value: TRANSLATIONS.levels[planData.level] },
+      planData.time > 0 && { label: "Sesion", value: `${planData.time} min` },
+      planData.duration && { label: "Duracion", value: TRANSLATIONS.durations[planData.duration] },
     ].filter((s): s is { label: string; value: string } => Boolean(s));
 
     return (
@@ -146,7 +146,7 @@ export function PlanStatusCard() {
         {stats.length > 0 && (
           <div
             className="grid gap-2 mb-4 text-center text-sm"
-            style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 6rem), 1fr))` }}
           >
             {stats.map((stat) => (
               <div key={stat.label} className="bg-gray-800/50 rounded-lg p-2">

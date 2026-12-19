@@ -34,7 +34,7 @@ export function MyBookingsList({ bookings, onCancel }: MyBookingsListProps) {
     return (
       <div className="bg-card border border-gray-800 rounded-xl p-6 text-center">
         <Calendar className="w-8 h-8 text-gray-600 mx-auto mb-2" />
-        <p className="text-gray-500 text-sm">No tenes reservas proximas</p>
+        <p className="text-gray-500 text-sm">No tienes próximas reservas</p>
         <p className="text-gray-600 text-xs mt-1">Reserva un horario abajo para empezar</p>
       </div>
     );

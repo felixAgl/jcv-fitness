@@ -597,7 +597,7 @@ export function PlanViewer({ plan, initialTab, isPreview = false, isOffline = fa
                   >
                     <div className="text-xs opacity-70">{DAYS_OF_WEEK[index]}</div>
                     <div className={day.restDay ? "font-semibold" : `font-display tracking-wide ${gymMode ? "text-2xl" : "text-lg"}`}>
-                      {day.restDay ? "Descanso" : `Día ${index + 1}`}
+                      {day.restDay ? "Descanso" : `Día ${day.name.match(/^d[ií]a\s+(\d+|[a-z])\b/i)?.[1] ?? index + 1}`}
                     </div>
                   </button>
                 ))}

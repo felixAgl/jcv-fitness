@@ -63,6 +63,7 @@ describe("PricingPage", () => {
 
       render(<PricingPage />);
 
+      expect(screen.getAllByText("USD")).toHaveLength(3);
       expect(screen.getByText("≈ US$125")).toBeInTheDocument();
       expect(screen.getByText("≈ US$225")).toBeInTheDocument();
       expect(screen.getByText("≈ US$375")).toBeInTheDocument();
