@@ -244,6 +244,8 @@ export function Phone({ x, y, height, show }: { x: number; y: number; height: nu
   const k = screenW / SCREEN_W;
   const radius = Math.round(width * 0.14);
 
+  // Push in on exercise and meal details, then pull back for the PDF.
+  const detail = interpolate(frame, [398, 430, 523, 546], [1, 1.38, 1.38, 1], clamp);
   const tap = interpolate(frame, [WIZARD_TAP.at, WIZARD_TAP.at + 8], [0, 1], clamp);
   const tapOff = interpolate(frame, [366, 372], [1, 0], clamp);
 
@@ -256,7 +258,7 @@ export function Phone({ x, y, height, show }: { x: number; y: number; height: nu
         width,
         height,
         opacity: Math.min(1, show * 1.4),
-        transform: `translateY(${(1 - show) * 120}px) rotate(${(1 - show) * -4}deg)`,
+        transform: `translateY(${(1 - show) * 120}px) rotate(${(1 - show) * -4}deg) scale(${detail})`,
       }}
     >
       {/* Cyan halo behind the phone. */}
@@ -414,9 +416,9 @@ export function PhotoTrack({ w, h, faceTarget }: { w: number; h: number; faceTar
           photo={PHOTOS.plate}
           w={w}
           h={h}
-          from={0}
-          to={HOOK_TO}
-          zoom={[1.03, 1.2]}
+          from={frame < MONO_FROM ? 0 : MONO_FROM}
+          to={frame < MONO_FROM ? MONO_FROM : HOOK_TO}
+          zoom={frame < MONO_FROM ? [1.22, 1.03] : [1.12, 1.25]}
           mono={interpolate(frame, [MONO_FROM, MONO_FROM + 10], [0, 1], clamp)}
           dim={interpolate(frame, [MONO_FROM, MONO_FROM + 10, 168, 200], [0, 0.12, 0.12, 0.3], clamp)}
           faceTarget={ft(PHOTOS.plate)}
@@ -426,7 +428,7 @@ export function PhotoTrack({ w, h, faceTarget }: { w: number; h: number; faceTar
   }
   if (frame >= COACH_FROM - 8 && frame < CTA_FROM) {
     const o = interpolate(frame, [COACH_FROM - 8, COACH_FROM + 6], [0, 1], clamp);
-    const prices = interpolate(frame, [COACH_TO - 4, COACH_TO + 8], [0, 1], clamp);
+    const prices = faceTarget ? 0 : interpolate(frame, [COACH_TO - 4, COACH_TO + 8], [0, 1], clamp);
     return (
       <AbsoluteFill style={{ opacity: o * (1 - 0.55 * prices) }}>
         <PhotoLayer
@@ -465,4 +467,16 @@ export function PhotoTrack({ w, h, faceTarget }: { w: number; h: number; faceTar
 /** Voiceover (built by make-vo.mjs into the assets folder). */
 export function Voiceover() {
   return <Html5Audio src={staticFile(VO_TRACK)} />;
+}
+
+/** Pair the spoken COP amount with the catalog's approximate USD equivalent. */
+export function PricePair({ price, usd, vertical = false }: { price: string; usd: string; vertical?: boolean }) {
+  return (
+    <div style={{ textAlign: "right", whiteSpace: "nowrap", fontFamily: BODY, fontWeight: 700 }}>
+      <div style={{ fontSize: vertical ? 36 : 32, color: COLORS.text }}>{price} COP</div>
+      <div style={{ fontSize: vertical ? 52 : 44, color: COLORS.cyan, lineHeight: 1.12 }}>
+        ≈ {usd}
+      </div>
+    </div>
+  );
 }

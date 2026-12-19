@@ -109,8 +109,7 @@ export const CAPTIONS: Caption[] = [
   {
     from: 0,
     to: 80,
-    lines: ["¿MESES ENTRENANDO", "Y *NADA CAMBIA?*"],
-    wideLines: ["¿MESES", "ENTRENANDO", "Y *NADA CAMBIA?*"],
+    lines: ["¿MESES", "ENTRENANDO", "Y *NADA CAMBIA?*"],
   },
   { from: 80, to: 124, lines: ["ENTRENAS", "*SIN PLAN.*"] },
   { from: 124, to: 168, lines: ["COMES", "*ADIVINANDO.*"] },
@@ -155,8 +154,8 @@ export const CTA_FROM = 885;
 // Short, truthful one-liners per plan (full lists live on the pricing page).
 const PLAN_LABELS: Record<PlanType, { name: string; line: string }> = {
   PLAN_BASICO: { name: "Básico", line: "Rutina + alimentación + app" },
-  PLAN_PRO: { name: "Pro", line: "+ Coaching 1 a 1 por WhatsApp" },
-  PLAN_PREMIUM: { name: "Elite", line: "+ Sesiones presenciales" },
+  PLAN_PRO: { name: "Pro", line: "Coaching 1 a 1 por WhatsApp" },
+  PLAN_PREMIUM: { name: "Elite", line: "Sesiones presenciales" },
 };
 
 export const PLANS = SUBSCRIPTION_PLANS.map((plan) => ({
@@ -164,6 +163,7 @@ export const PLANS = SUBSCRIPTION_PLANS.map((plan) => ({
   name: PLAN_LABELS[plan.id].name,
   line: PLAN_LABELS[plan.id].line,
   price: plan.priceDisplay,
+  usd: plan.priceUsdDisplay,
   popular: Boolean(plan.popular),
 }));
 
