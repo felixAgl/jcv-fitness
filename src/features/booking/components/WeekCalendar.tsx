@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import type { TrainingSlot, UserTimePreferences, SlotWithBookings, CreateSlotInput } from "../types";
-import { getSlotDurationMin, getHourBlocks, sortSlotsByDuration } from "../utils/slotUtils";
+import { getSlotDurationMin, availableBlocks, bookingClock, isFutureStart, sortSlotsByDuration } from "../utils/slotUtils";
 
 // ─── Calendar constants ────────────────────────────────────────────────────────
 const HOUR_HEIGHT = 56; // px per hour
@@ -92,7 +92,7 @@ interface HourPickerPopupProps {
 }
 
 function HourPickerPopup({ slot, isSelected, onClose, onSelect, onDeselect }: HourPickerPopupProps) {
-  const blocks = getHourBlocks(slot.start_time, slot.end_time);
+  const blocks = availableBlocks(slot);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
@@ -108,8 +108,9 @@ function HourPickerPopup({ slot, isSelected, onClose, onSelect, onDeselect }: Ho
           <X className="w-4 h-4" />
         </button>
         <h4 className="text-white font-bold text-base pr-6">{slot.title}</h4>
-        <p className="text-gray-500 text-xs mt-0.5 mb-4">Elige tu horario (max. 1 hora)</p>
+        <p className="text-gray-500 text-xs mt-0.5 mb-4">Elige tu horario (hora de Colombia)</p>
         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          {!blocks.length && <p>No quedan horarios disponibles.</p>}
           {blocks.map(({ start, end }) => (
             <button
               key={start}
@@ -419,7 +420,12 @@ export function WeekCalendar({
   const [hourPickerSlot, setHourPickerSlot] = useState<TrainingSlot | null>(null);
   const [subSlotSelections, setSubSlotSelections] = useState<Map<string, { start: string; end: string }>>(new Map());
 
-  const today = new Date().toDateString();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const { date: today, minutes } = bookingClock(now);
 
   // Group slots by date string
   const slotsByDate = slots.reduce<Record<string, TrainingSlot[]>>((acc, slot) => {
@@ -429,9 +435,7 @@ export function WeekCalendar({
   }, {});
 
   // Current time indicator position
-  const now = new Date();
-  const currentTimeMinutes =
-    (now.getHours() - START_HOUR) * 60 + now.getMinutes();
+  const currentTimeMinutes = minutes - START_HOUR * 60;
   const currentTimeTop =
     currentTimeMinutes >= 0 && currentTimeMinutes <= TOTAL_HOURS * 60
       ? (currentTimeMinutes / 60) * HOUR_HEIGHT
@@ -470,7 +474,7 @@ export function WeekCalendar({
             {weekDays.map((dayDate) => {
               const dateStr = toDateStr(dayDate);
               const daySlots = slotsByDate[dateStr] ?? [];
-              const isToday = dayDate.toDateString() === today;
+              const isToday = dateStr === today;
 
               return (
                 <div key={dateStr} className="flex-1 min-w-[52px]">
@@ -551,6 +555,10 @@ export function WeekCalendar({
                       const isSelected =
                         mode === "client" && selectedSlots?.has(slot.id);
 
+                      if (mode === "client" && !isBooked && !isSelected && !availableBlocks(slot, now).length) {
+                        return null;
+                      }
+
                       let blockCls = "";
                       let textCls = "";
 
@@ -603,6 +611,10 @@ export function WeekCalendar({
                           onClick={() => {
                             if (mode === "client") {
                               if (isBooked) return;
+                              if (!availableBlocks(slot).length) {
+                                if (isSelected) onSlotToggle?.(slot);
+                                return;
+                              }
                               if (!canBook) {
                                 onUpgrade?.();
                                 return;
@@ -678,6 +690,10 @@ export function WeekCalendar({
           isSelected={selectedSlots?.has(hourPickerSlot.id) ?? false}
           onClose={() => setHourPickerSlot(null)}
           onSelect={(start, end) => {
+            if (!isFutureStart(hourPickerSlot.slot_date, start)) {
+              setHourPickerSlot(null);
+              return;
+            }
             setSubSlotSelections((prev) => new Map(prev).set(hourPickerSlot.id, { start, end }));
             // If already selected, toggle off first so re-select works correctly
             if (selectedSlots?.has(hourPickerSlot.id)) {

@@ -1,3 +1,4 @@
+import { bookingClock } from "../utils/slotUtils";
 import { createClient } from "@/lib/supabase/client";
 import type {
   TrainingSlot,
@@ -71,7 +72,7 @@ export const bookingService = {
 
   async getUserBookings(userId: string): Promise<BookingWithSlot[]> {
     const supabase = getClient();
-    const today = new Date().toISOString().split("T")[0];
+    const today = bookingClock().date;
 
     const { data, error } = await supabase
       .from("bookings")

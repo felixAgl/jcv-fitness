@@ -59,3 +59,25 @@ export function getHourBlocks(startTime: string, endTime: string): Array<{ start
 
   return blocks;
 }
+
+// Training slots use Colombian wall time (America/Bogota, UTC−05:00),
+// regardless of the browser's time zone.
+export function bookingClock(now = Date.now()) {
+  const clock = new Date(now - 5 * 60 * 60 * 1000);
+  return { date: clock.toISOString().slice(0, 10), minutes: clock.getUTCHours() * 60 + clock.getUTCMinutes() };
+}
+
+export function isFutureStart(date: string, start: string, now = Date.now()): boolean {
+  return Date.parse(`${date}T${start}-05:00`) > now;
+}
+
+export function availableBlocks(
+  slot: { slot_date: string; start_time: string; end_time: string },
+  now = Date.now()
+) {
+  const { slot_date, start_time, end_time } = slot;
+  const blocks = getSlotDurationMin(start_time, end_time) > 60
+    ? getHourBlocks(start_time, end_time)
+    : [{ start: start_time, end: end_time }];
+  return blocks.filter(({ start }) => isFutureStart(slot_date, start, now));
+}

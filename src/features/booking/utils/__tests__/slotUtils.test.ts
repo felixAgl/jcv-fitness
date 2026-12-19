@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getSlotDurationMin, getHourBlocks, sortSlotsByDuration } from "../slotUtils";
+import { bookingClock, isFutureStart, availableBlocks, getSlotDurationMin, getHourBlocks, sortSlotsByDuration } from "../slotUtils";
 
 // ─── getSlotDurationMin ────────────────────────────────────────────────────────
 
@@ -222,5 +222,24 @@ describe("sortSlotsByDuration", () => {
     const sorted = sortSlotsByDuration(slots);
     expect(sorted[0].title).toBe("Long");
     expect(sorted[1].title).toBe("Short");
+  });
+});
+
+describe("Bogotá booking times", () => {
+  const now = Date.parse("2026-12-19T00:30:00Z");
+  const slot = { slot_date: "2026-12-18", start_time: "18:30:00", end_time: "22:00:00" };
+
+  it("rejects elapsed and exact starts, including stale selections", () => {
+    expect(bookingClock(now)).toEqual({ date: "2026-12-18", minutes: 1170 });
+    expect(isFutureStart(slot.slot_date, "19:29", now)).toBe(false);
+    expect(isFutureStart(slot.slot_date, "19:30", now)).toBe(false);
+    expect(isFutureStart(slot.slot_date, "19:31", now)).toBe(true);
+    expect(isFutureStart(slot.slot_date, "19:31", now + 60000)).toBe(false);
+  });
+
+  it("keeps later full hours in an ongoing slot and short future sessions", () => {
+    expect(availableBlocks(slot, now)).toEqual([{ start: "20:30", end: "21:30" }]);
+    expect(availableBlocks({ ...slot, start_time: "21:30" }, now)).toHaveLength(1);
+    expect(availableBlocks({ ...slot, end_time: "19:00" }, now)).toEqual([]);
   });
 });
