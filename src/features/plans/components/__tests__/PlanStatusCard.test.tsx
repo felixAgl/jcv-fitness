@@ -51,11 +51,18 @@ describe("PlanStatusCard", () => {
     expect(screen.getByText("Duracion")).toBeInTheDocument();
   });
 
+  it("shows complete level and duration labels", () => {
+    withPlan({ ...RETO_PLAN_DATA, level: "intermedio", duration: "3_meses" }, "2027-01-21T20:00:00-05:00", null);
+    render(<PlanStatusCard />);
+    expect(screen.getByText("Intermedio")).toBeInTheDocument();
+    expect(screen.getByText("3 Meses")).toBeInTheDocument();
+  });
+
   it("keeps the plan expiry for a free plan with no subscription", () => {
     withPlan({ ...RETO_PLAN_DATA, level: "principiante", time: 45 }, "2027-01-21T20:00:00-05:00", null);
     render(<PlanStatusCard />);
     expect(screen.getByText("35")).toBeInTheDocument();
     expect(screen.getByText("Nivel")).toBeInTheDocument();
-    expect(screen.getByText("45min")).toBeInTheDocument();
+    expect(screen.getByText("45 min")).toBeInTheDocument();
   });
 });

@@ -14,14 +14,15 @@ import {
   WeekCalendar,
   bookingService,
 } from "@/features/booking";
+import { bookingClock, isFutureStart } from "@/features/booking/utils/slotUtils";
 import type { TrainingSlot } from "@/features/booking";
 
 // ─── Week helpers ─────────────────────────────────────────────────────────────
 
 function getWeekDays(offset: number): Date[] {
-  const today = new Date();
+  const today = new Date(bookingClock().date + "T12:00:00");
   const monday = new Date(today);
-  monday.setDate(today.getDate() - today.getDay() + 1 + offset * 7);
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + offset * 7);
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
@@ -91,7 +92,10 @@ function AgendaContent() {
 
   const handleMultiBook = async () => {
     if (!user?.id || selectedSlotsMap.size === 0) return;
-    const slotObjects = Array.from(selectedSlotsMap.values()).map((s) => ({
+    if (selectedSlotObjects.some((slot) => !isFutureStart(slot.slot_date, slot.start_time))) {
+      throw new Error("Una sesión ya comenzó. Cierra esta ventana y cambia tu selección.");
+    }
+    const slotObjects = selectedSlotObjects.map((s) => ({
       id: s.id,
       start_time: s.start_time,
       end_time: s.end_time,
@@ -173,7 +177,7 @@ function AgendaContent() {
 
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-white font-semibold">Horarios disponibles</h2>
+            <h2 className="text-white font-semibold">Horarios disponibles (Colombia)</h2>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {

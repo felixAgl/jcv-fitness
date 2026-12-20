@@ -8,6 +8,7 @@ import {
   Phone,
   PhotoTrack,
   PopLines,
+  PricePair,
   SubLine,
   Voiceover,
   fitSize,
@@ -19,21 +20,22 @@ import {
 // (progress bar, handle) and the bottom 340 px (reply bar).
 const SAFE_TOP = 250;
 const SAFE_BOTTOM = 1920 - 340;
-const SIDE = 90;
-const TEXT_W = 1080 - SIDE * 2;
+const SIDE = 80;
+const RIGHT = 164;
+const TEXT_W = 1080 - SIDE - RIGHT;
 
 // The photo fills the frame (face in the upper third); the phone sits in
 // the upper safe area. The type owns the lower part of the frame.
-const PHONE = { x: 540, y: SAFE_TOP + 20, height: 840 };
+const PHONE = { x: 540, y: SAFE_TOP + 40, height: 782 };
 
 function StoryCaption({ lines, sub, instant }: { lines: string[]; sub?: string; instant: boolean }) {
   const size = fitSize(lines, TEXT_W, 150);
   return (
     <AbsoluteFill
-      style={{ padding: `0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 40 }}
+      style={{ padding: `0 ${RIGHT}px 0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 40 }}
     >
       <PopLines lines={lines} size={size} align="left" instant={instant} />
-      {sub ? <SubLine text={sub} size={48} /> : null}
+      {sub ? <SubLine text={sub} size={42} /> : null}
     </AbsoluteFill>
   );
 }
@@ -42,7 +44,7 @@ function PriceCard({ index }: { index: number }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const plan = PLANS[index];
-  const s = spring({ frame: frame - 10 - index * 6, fps, config: { damping: 20, stiffness: 180 } });
+  const s = spring({ frame: frame - 3 - index * 4, fps, config: { damping: 20, stiffness: 180 } });
   return (
     <div
       style={{
@@ -50,7 +52,7 @@ function PriceCard({ index }: { index: number }) {
         background: COLORS.card,
         border: `${plan.popular ? 4 : 2}px solid ${plan.popular ? COLORS.cyan : COLORS.border}`,
         borderRadius: 28,
-        padding: "44px 44px",
+        padding: "40px 32px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -81,25 +83,11 @@ function PriceCard({ index }: { index: number }) {
         <div style={{ fontFamily: DISPLAY, fontSize: 88, color: COLORS.text, lineHeight: 1 }}>
           {plan.name.toUpperCase()}
         </div>
-        <div style={{ fontFamily: BODY, fontWeight: 400, fontSize: 32, color: COLORS.muted, marginTop: 10 }}>
+        <div style={{ fontFamily: BODY, fontWeight: 400, fontSize: 27, color: COLORS.muted, marginTop: 10 }}>
           {plan.line}
         </div>
       </div>
-      <div style={{ textAlign: "right" }}>
-        <div
-          style={{
-            fontFamily: DISPLAY,
-            fontSize: 96,
-            lineHeight: 1,
-            color: plan.popular ? COLORS.cyan : COLORS.text,
-          }}
-        >
-          {plan.price}
-        </div>
-        <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 30, color: COLORS.muted, marginTop: 8 }}>
-          COP
-        </div>
-      </div>
+      <PricePair price={plan.price} usd={plan.usd} vertical />
     </div>
   );
 }
@@ -110,11 +98,11 @@ function StoryPrices() {
       style={{
         top: SAFE_TOP,
         height: SAFE_BOTTOM - SAFE_TOP,
-        padding: `0 ${SIDE - 30}px`,
+        padding: `0 ${RIGHT}px 0 ${SIDE}px`,
         justifyContent: "center",
       }}
     >
-      <PopLines lines={["ELIGE TU *PLAN*"]} size={150} align="left" />
+      <PopLines lines={["ELIGE TU *PLAN*"]} size={128} align="left" />
       <div style={{ display: "flex", flexDirection: "column", gap: 44, marginTop: 60 }}>
         {PLANS.map((p, i) => (
           <PriceCard key={p.id} index={i} />
@@ -131,7 +119,7 @@ function StoryCta() {
   const pill = spring({ frame: frame - 10, fps, config: { damping: 14, stiffness: 200 } });
   return (
     <AbsoluteFill
-      style={{ padding: `0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 40 }}
+      style={{ padding: `0 ${RIGHT}px 0 ${SIDE}px`, justifyContent: "flex-end", paddingBottom: 1920 - SAFE_BOTTOM + 40 }}
     >
       <PopLines lines={["CREA", "TU *PLAN*"]} size={170} align="left" />
       <div style={{ display: "flex", alignItems: "center", gap: 28, marginTop: 30 }}>
@@ -147,10 +135,9 @@ function StoryCta() {
             transformOrigin: "left center",
           }}
         >
-          LINK EN BIO
+          {SITE.toUpperCase()}
         </div>
       </div>
-      <SubLine text={SITE} size={44} delay={16} />
     </AbsoluteFill>
   );
 }

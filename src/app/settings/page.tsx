@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, User, Mail, Calendar, Shield, Check, Loader2 } from "lucide-react";
 import { ProtectedRoute, useAuth } from "@/features/auth";
+import { SUBSCRIPTION_PLANS } from "@/features/subscription";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Card, CardHeader, CardTitle, CardContent } from "@/shared/components/ui";
 import { JCVLogoMini } from "@/shared/components/JCVLogo";
@@ -179,7 +180,7 @@ export default function SettingsPage() {
                   <div>
                     <span className="text-sm text-gray-500">Plan actual</span>
                     <p className="text-white mt-1">
-                      {profile?.current_plan?.replace("PLAN_", "") || "Free"}
+                      {SUBSCRIPTION_PLANS.find((plan) => plan.id === profile?.current_plan)?.name || profile?.current_plan || "Free"}
                     </p>
                   </div>
                 </div>

@@ -49,7 +49,7 @@ vi.mock("@/features/wizard/data/workout-templates", () => ({
       exercises: [],
     },
     {
-      name: "Dia 3 - Espalda y Biceps",
+      name: "Dia 2 - Espalda y Biceps",
       restDay: false,
       duration: 50,
       muscleGroups: ["espalda", "biceps"],
@@ -57,8 +57,8 @@ vi.mock("@/features/wizard/data/workout-templates", () => ({
         { exerciseId: "pull_ups", sets: 4, reps: "8-10", rest: "90s" },
       ],
     },
-    { name: "Dia 4 - Descanso", restDay: true, duration: 0, muscleGroups: [], exercises: [] },
-    { name: "Dia 5 - Piernas", restDay: false, duration: 60, muscleGroups: ["cuadriceps", "gluteos"], exercises: [] },
+    { name: "Día 3 - Tren Superior B", restDay: false, duration: 0, muscleGroups: [], exercises: [] },
+    { name: "Dia 4 - Piernas", restDay: false, duration: 60, muscleGroups: ["cuadriceps", "gluteos"], exercises: [] },
     { name: "Dia 6 - Descanso", restDay: true, duration: 0, muscleGroups: [], exercises: [] },
     { name: "Dia 7 - Descanso", restDay: true, duration: 0, muscleGroups: [], exercises: [] },
   ]),
@@ -341,6 +341,13 @@ describe("PlanViewer", () => {
   });
 
   describe("Rutina Tab", () => {
+    it("labels Thursday with its workout number, not the weekday index", async () => {
+      render(<PlanViewer plan={createMockPlan()} />);
+      await user.click(screen.getByText("Rutina Semanal"));
+      await user.click(screen.getByRole("button", { name: "Jueves Día 3" }));
+      expect(screen.getByRole("heading", { name: "Día 3 - Tren Superior B" })).toBeInTheDocument();
+    });
+
     it("should show day selector", async () => {
       render(<PlanViewer plan={createMockPlan()} />);
 

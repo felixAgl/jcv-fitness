@@ -8,6 +8,7 @@ import {
   Phone,
   PhotoTrack,
   PopLines,
+  PricePair,
   SubLine,
   Voiceover,
   fitSize,
@@ -37,7 +38,7 @@ function PriceRow({ index }: { index: number }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const plan = PLANS[index];
-  const s = spring({ frame: frame - 10 - index * 6, fps, config: { damping: 20, stiffness: 180 } });
+  const s = spring({ frame: frame - 3 - index * 4, fps, config: { damping: 20, stiffness: 180 } });
   return (
     <div
       style={{
@@ -80,16 +81,7 @@ function PriceRow({ index }: { index: number }) {
           {plan.line}
         </div>
       </div>
-      <div style={{ textAlign: "right" }}>
-        <div
-          style={{ fontFamily: DISPLAY, fontSize: 64, lineHeight: 1, color: plan.popular ? COLORS.cyan : COLORS.text }}
-        >
-          {plan.price}
-        </div>
-        <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 20, color: COLORS.muted, marginTop: 6 }}>
-          COP
-        </div>
-      </div>
+      <PricePair price={plan.price} usd={plan.usd} />
     </div>
   );
 }
@@ -169,15 +161,15 @@ export function PromoWide() {
       <div
         style={{
           position: "absolute",
-          left: prices ? 0 : PHOTO_X,
+          left: PHOTO_X,
           top: 0,
-          width: prices ? 1920 : 1920 - PHOTO_X,
+          width: 1920 - PHOTO_X,
           height: 1080,
-          WebkitMaskImage: prices ? undefined : "linear-gradient(90deg, transparent 0%, #000 38%)",
-          maskImage: prices ? undefined : "linear-gradient(90deg, transparent 0%, #000 38%)",
+          WebkitMaskImage: "linear-gradient(90deg, transparent 0%, #000 38%)",
+          maskImage: "linear-gradient(90deg, transparent 0%, #000 38%)",
         }}
       >
-        <PhotoTrack w={prices ? 1920 : 1920 - PHOTO_X} h={1080} faceTarget={(p) => p.faceY * 0.75} />
+        <PhotoTrack w={1920 - PHOTO_X} h={1080} faceTarget={(p) => p.faceY * 0.75} />
       </div>
       <AbsoluteFill
         style={{
