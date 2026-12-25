@@ -24,9 +24,8 @@ vi.mock("../utils/mercado-pago", async (importOriginal) => {
 
 const COPY_PRICES = { PLAN_BASICO: 499000, PLAN_PRO: 899000, PLAN_PREMIUM: 1499000 } as const;
 const COPY_DISPLAY = { PLAN_BASICO: "$499.000", PLAN_PRO: "$899.000", PLAN_PREMIUM: "$1.499.000" } as const;
-// Prices before 2026-12-18. A checkout opened before the deploy may be paid after it,
-// so the worker must keep granting the matching plan for these amounts.
-const LEGACY_PRICES = { PLAN_BASICO: [49900, 450000], PLAN_PRO: [89900, 1000000], PLAN_PREMIUM: [149900, 1800000] } as const;
+// Retired prices. The worker must not grant a plan for any of them.
+const RETIRED_PRICES = [49900, 89900, 149900, 450000, 1000000, 1800000] as const;
 const PLAN_IDS = ["PLAN_BASICO", "PLAN_PRO", "PLAN_PREMIUM"] as const;
 
 const WORKER_SRC = readFileSync(
@@ -78,11 +77,7 @@ describe("Pricing promises: prices match the copy everywhere", () => {
 
   it.each(PLAN_IDS)("%s worker charges and recognises the copy price", (id) => {
     expect(workerPlanPrices()[id]).toBe(COPY_PRICES[id]);
-    expect(workerPlanConfig()[id]?.amounts).toContain(COPY_PRICES[id]);
-  });
-
-  it.each(PLAN_IDS)("%s worker still grants the plan for its legacy price (checkouts opened before the change)", (id) => {
-    for (const amount of LEGACY_PRICES[id]) expect(workerPlanConfig()[id]?.amounts).toContain(amount);
+    expect(workerPlanConfig()[id]?.amounts).toEqual([COPY_PRICES[id]]);
   });
 
   it("worker grants every paid plan 40 days of access", () => {
@@ -166,20 +161,18 @@ describe("Pricing promises: payment methods", () => {
   });
 });
 
-describe("Pricing promises: legacy prices are honored only for old checkouts", () => {
-  it("grants the plan for an old price paid on a checkout created before the cutoff", async () => {
+describe("Pricing promises: only current prices grant a plan", () => {
+  it.each(RETIRED_PRICES)("rejects the retired price %d, whatever the payment date", async (amount) => {
     const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
-    expect(planForPayment({ transaction_amount: 149900, date_created: "2026-12-20T10:00:00.000-04:00" })?.type).toBe("PLAN_PREMIUM");
+    expect(planForPayment({ transaction_amount: amount, date_created: "2026-12-20T10:00:00.000-04:00" })).toBeNull();
+    expect(planForPayment({ transaction_amount: amount, date_created: "2027-03-01T10:00:00.000-05:00" })).toBeNull();
   });
-  it("rejects an old price on a payment created after the cutoff, or with no date", async () => {
+  it.each(PLAN_IDS)("%s is granted for its current price", async (id) => {
     const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
-    expect(planForPayment({ transaction_amount: 149900, date_created: "2026-12-26T10:00:00.000-04:00" })).toBeNull();
-    expect(planForPayment({ transaction_amount: 49900 })).toBeNull();
+    expect(planForPayment({ transaction_amount: COPY_PRICES[id], date_created: "2027-03-01T10:00:00.000-05:00" })?.type).toBe(id);
   });
-  it("always grants the plan for a current price", async () => {
+  it("rejects an amount that was never a price", async () => {
     const { planForPayment } = await import("../../../../cloudflare-worker/mercadopago-worker.js");
-    expect(planForPayment({ transaction_amount: 899000, date_created: "2027-03-01T10:00:00.000-05:00" })?.type).toBe("PLAN_PRO");
-    expect(planForPayment({ transaction_amount: 1000000, date_created: "2027-03-01T10:00:00.000-05:00" })).toBeNull();
     expect(planForPayment({ transaction_amount: 123 })).toBeNull();
   });
 });
