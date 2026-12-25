@@ -31,30 +31,11 @@ const PLAN_CONFIG = {
   499000: { type: 'PLAN_BASICO', days: 40 },
   899000: { type: 'PLAN_PRO', days: 40 },
   1499000: { type: 'PLAN_PREMIUM', days: 40 },
-  // Prices before 2026-12-18 (and 450000/1000000/1800000, live for a few hours
-  // on 2026-12-18): a checkout opened before the price change can be
-  // paid after it, and must still grant its plan. planForPayment() honors them
-  // only for payments created before LEGACY_PRICE_CUTOFF; delete these rows after it.
-  49900: { type: 'PLAN_BASICO', days: 40 },
-  89900: { type: 'PLAN_PRO', days: 40 },
-  149900: { type: 'PLAN_PREMIUM', days: 40 },
-  450000: { type: 'PLAN_BASICO', days: 40 },
-  1000000: { type: 'PLAN_PRO', days: 40 },
-  1800000: { type: 'PLAN_PREMIUM', days: 40 },
 };
 
-const LEGACY_AMOUNTS = new Set([49900, 89900, 149900, 450000, 1000000, 1800000]);
-const LEGACY_PRICE_CUTOFF = Date.parse('2026-12-25T00:00:00-05:00');
-
-/** Plan granted by a payment, or null. Old prices count only for payments created before the cutoff. */
+/** Plan granted by a payment, or null when the amount is not a current price. */
 export function planForPayment(payment) {
-  const planConfig = PLAN_CONFIG[payment.transaction_amount];
-  if (!planConfig) return null;
-  if (LEGACY_AMOUNTS.has(payment.transaction_amount)) {
-    const created = Date.parse(payment.date_created || '');
-    if (!(created < LEGACY_PRICE_CUTOFF)) return null;
-  }
-  return planConfig;
+  return PLAN_CONFIG[payment.transaction_amount] ?? null;
 }
 
 // Reverse map: planType -> server-side price. Used to derive unit_price during
